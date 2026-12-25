@@ -15,6 +15,7 @@ from __future__ import annotations
 import pandas as pd
 import plotly.express as px
 import folium
+from folium.plugins import HeatMap
 import streamlit as st
 from streamlit_folium import st_folium
 
@@ -31,6 +32,7 @@ from src.data_loader import (
     muat_live_nasa_firms_api,
     proses_dataframe_hotspot,
 )
+from src.lokasi_indonesia import ZOOM_KAWASAN, reverse_geocode_osm
 from src.visualisasi import (
     plot_semua_fungsi_keanggotaan,
     plot_defuzzifikasi_mamdani,
@@ -51,40 +53,41 @@ st.markdown(
     """
     <style>
         .main-header {
-            background: linear-gradient(135deg, #1E293B 0%, #7F1D1D 100%);
-            padding: 1.4rem 1.8rem;
+            background: linear-gradient(135deg, #0F172A 0%, #7F1D1D 100%);
+            padding: 1.35rem 1.8rem;
             border-radius: 12px;
             color: white;
-            margin-bottom: 1.2rem;
+            margin-bottom: 1.15rem;
+            box-shadow: 0 4px 12px rgba(15, 23, 42, 0.18);
         }
         .main-header h1 {
-            font-size: 1.65rem;
-            margin: 0 0 0.35rem 0;
+            font-size: 1.6rem;
+            margin: 0 0 0.3rem 0;
             color: #FFFFFF;
         }
         .main-header p {
             margin: 0;
             color: #E2E8F0;
-            font-size: 0.94rem;
+            font-size: 0.93rem;
         }
         .kpi-card {
             background: #FFFFFF;
             border: 1px solid #E2E8F0;
             border-radius: 10px;
-            padding: 0.95rem 1.1rem;
-            box-shadow: 0 1px 3px rgba(0,0,0,0.05);
+            padding: 0.9rem 1.1rem;
+            box-shadow: 0 1px 4px rgba(0,0,0,0.06);
         }
         .kpi-title {
-            font-size: 0.82rem;
+            font-size: 0.8rem;
             color: #64748B;
-            font-weight: 600;
+            font-weight: 700;
             text-transform: uppercase;
             letter-spacing: 0.03em;
         }
         .kpi-value {
             font-size: 1.85rem;
             font-weight: 800;
-            margin-top: 0.2rem;
+            margin-top: 0.18rem;
         }
         .kpi-sub {
             font-size: 0.78rem;
@@ -156,7 +159,7 @@ with st.sidebar:
         try:
             with st.spinner("Mengunduh data langsung dari server NASA FIRMS..."):
                 df_hotspot, url_used = cached_live_publik(pilihan_feed)
-            info_sumber = f"Live NASA FIRMS — {pilihan_feed}"
+            info_sumber = f"Live NASA FIRMS (Near Real-Time) — {pilihan_feed}"
             st.success(f"Berhasil memuat {len(df_hotspot)} titik panas Indonesia!")
         except Exception as err:
             st.error(f"Gagal mengakses server NASA FIRMS: {err}")
@@ -317,100 +320,184 @@ tab_peta, tab_ranking, tab_simulator, tab_teori = st.tabs(
 
 
 # -----------------------------------------------------------------------------
-# TAB 1: PETA PEMANTAUAN RISIKO INDONESIA
+# TAB 1: PETA PEMANTAUAN RISIKO INDONESIA (DARK MODE + HEATMAP + LOKASI + ZOOM)
 # -----------------------------------------------------------------------------
 with tab_peta:
     st.subheader("Peta Sebaran Tingkat Risiko Hotspot di Indonesia")
     st.caption(
-        "Klik titik mana saja pada peta untuk melihat detail FRP, Confidence, **Skor Risiko Fuzzy Mamdani**, dan rekomendasi penanganan."
+        "Arahkan kursor atau klik titik mana saja untuk melihat **nama kabupaten/kota terdekat**, FRP, Confidence, **Skor Risiko Fuzzy Mamdani**, dan rekomendasi penanganan."
     )
 
     if df_filtered.empty:
         st.warning("Tidak ada titik panas yang cocok dengan filter saat ini.")
     else:
-        col_map_opt1, col_map_opt2 = st.columns([2, 3])
-        with col_map_opt1:
+        col_m1, col_m2, col_m3 = st.columns([2.2, 2.0, 2.2])
+        with col_m1:
             gaya_peta = st.selectbox(
                 "Tampilan Dasar Peta:",
-                ["OpenStreetMap", "Satelit (Esri World Imagery)", "Peta Medan (Esri World Street)"],
+                [
+                    "Peta Gelap (Dark Mode — Esri)",
+                    "OpenStreetMap (Terang)",
+                    "Satelit (Esri World Imagery)",
+                    "Peta Medan (Esri World Street)",
+                ],
                 index=0,
             )
-        with col_map_opt2:
-            batas_marker = st.slider(
-                "Maksimum titik ditampilkan di peta (diambil dari skor risiko tertinggi):",
-                min_value=50,
-                max_value=min(1000, max(50, len(df_filtered))),
-                value=min(300, len(df_filtered)),
-                step=50,
+        with col_m2:
+            fokus_pulau = st.selectbox(
+                "Zoom Cepat Kawasan:",
+                list(ZOOM_KAWASAN.keys()),
+                index=0,
             )
+        with col_m3:
+            st.markdown("<div style='font-size:0.86rem; font-weight:500; margin-bottom:0.35rem;'>Layer Peta Aktif:</div>", unsafe_allow_html=True)
+            c_l1, c_l2 = st.columns(2)
+            with c_l1:
+                tampil_heatmap = st.checkbox("🔥 Heatmap", value=True)
+            with c_l2:
+                tampil_marker = st.checkbox("📍 Titik Risiko", value=True)
+
+        batas_marker = st.slider(
+            "Maksimum titik ditampilkan di peta (diambil dari skor risiko tertinggi):",
+            min_value=50,
+            max_value=min(1000, max(50, len(df_filtered))),
+            value=min(350, len(df_filtered)),
+            step=50,
+        )
 
         df_map = df_filtered.head(batas_marker)
+        center_lat, center_lon, zoom_init = ZOOM_KAWASAN[fokus_pulau]
 
-        if gaya_peta == "OpenStreetMap":
+        if gaya_peta == "Peta Gelap (Dark Mode — Esri)":
             peta = folium.Map(
-                location=[-2.2, 118.0],
-                zoom_start=5,
+                location=[center_lat, center_lon],
+                zoom_start=zoom_init,
+                tiles="https://server.arcgisonline.com/ArcGIS/rest/services/Canvas/World_Dark_Gray_Base/MapServer/tile/{z}/{y}/{x}",
+                attr="Tiles &copy; Esri — Dark Gray Canvas",
+                control_scale=True,
+            )
+            # Tambahkan layer label nama kota/wilayah tipis di atas peta gelap
+            folium.TileLayer(
+                tiles="https://server.arcgisonline.com/ArcGIS/rest/services/Canvas/World_Dark_Gray_Reference/MapServer/tile/{z}/{y}/{x}",
+                attr="Labels &copy; Esri",
+                name="Label Wilayah",
+                overlay=True,
+                control=False,
+            ).add_to(peta)
+        elif gaya_peta == "OpenStreetMap (Terang)":
+            peta = folium.Map(
+                location=[center_lat, center_lon],
+                zoom_start=zoom_init,
                 tiles="OpenStreetMap",
                 control_scale=True,
             )
         elif gaya_peta == "Satelit (Esri World Imagery)":
             peta = folium.Map(
-                location=[-2.2, 118.0],
-                zoom_start=5,
+                location=[center_lat, center_lon],
+                zoom_start=zoom_init,
                 tiles="https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}",
-                attr="Tiles &copy; Esri",
+                attr="Tiles &copy; Esri World Imagery",
                 control_scale=True,
             )
         else:
             peta = folium.Map(
-                location=[-2.2, 118.0],
-                zoom_start=5,
+                location=[center_lat, center_lon],
+                zoom_start=zoom_init,
                 tiles="https://server.arcgisonline.com/ArcGIS/rest/services/World_Street_Map/MapServer/tile/{z}/{y}/{x}",
-                attr="Tiles &copy; Esri",
+                attr="Tiles &copy; Esri World Street",
                 control_scale=True,
             )
 
-        # Render titik dari risiko rendah dulu agar titik merah (tinggi) selalu berada di paling atas
-        df_plot = df_map.sort_values(by="skor_risiko", ascending=True)
-        for _, row in df_plot.iterrows():
-            warna = row["warna_risiko"]
-            radius = 5 + (row["skor_risiko"] / 100.0) * 6.5
-            popup_html = f"""
-            <div style="font-family: sans-serif; font-size: 12.5px; width: 250px;">
-                <div style="font-weight:700; font-size:13.5px; color:{warna}; margin-bottom:4px;">
-                    #{int(row['peringkat'])} — Risiko {row['kategori_risiko']} ({row['skor_risiko']:.2f}/100)
-                </div>
-                <table style="width:100%; border-collapse:collapse;">
-                    <tr><td><b>Wilayah</b></td><td>: {row['wilayah']}</td></tr>
-                    <tr><td><b>Koordinat</b></td><td>: {row['latitude']:.4f}, {row['longitude']:.4f}</td></tr>
-                    <tr><td><b>FRP</b></td><td>: {row['frp']:.2f} MW</td></tr>
-                    <tr><td><b>Confidence</b></td><td>: {row['confidence_asli']} ({row['confidence_num']:.0f}%)</td></tr>
-                    <tr><td><b>Waktu</b></td><td>: {row['acq_date']} {row['acq_time_fmt']}</td></tr>
-                    <tr><td><b>Satelit</b></td><td>: {row['satellite_nama']}</td></tr>
-                </table>
-                <div style="margin-top:6px; padding:5px; background:#F8FAFC; border-left:3px solid {warna}; font-size:11.5px;">
-                    {row['rekomendasi']}
-                </div>
-            </div>
-            """
-            folium.CircleMarker(
-                location=[row["latitude"], row["longitude"]],
-                radius=radius,
-                color="#FFFFFF",
-                weight=0.8,
-                fill=True,
-                fill_color=warna,
-                fill_opacity=0.85,
-                popup=folium.Popup(popup_html, max_width=280),
-                tooltip=f"#{int(row['peringkat'])} {row['wilayah']} | Skor: {row['skor_risiko']:.1f} ({row['kategori_risiko']}) | FRP: {row['frp']:.1f} MW",
+        # Layer Heatmap Kepadatan & Intensitas Risiko Api
+        if tampil_heatmap and not df_map.empty:
+            heat_data = [
+                [
+                    float(r["latitude"]),
+                    float(r["longitude"]),
+                    max(0.2, float(r["skor_risiko"]) / 100.0),
+                ]
+                for _, r in df_map.iterrows()
+            ]
+            HeatMap(
+                heat_data,
+                name="Heatmap Intensitas Risiko",
+                radius=18,
+                blur=15,
+                min_opacity=0.35,
+                gradient={
+                    0.25: "#22C55E",
+                    0.50: "#FACC15",
+                    0.75: "#F97316",
+                    1.00: "#DC2626",
+                },
             ).add_to(peta)
+
+        # Layer Marker Titik Berwarna Risiko Fuzzy
+        if tampil_marker:
+            df_plot = df_map.sort_values(by="skor_risiko", ascending=True)
+            for _, row in df_plot.iterrows():
+                warna = row["warna_risiko"]
+                radius = 4.8 + (row["skor_risiko"] / 100.0) * 6.5
+                popup_html = f"""
+                <div style="font-family: sans-serif; font-size: 12.5px; width: 270px;">
+                    <div style="font-weight:700; font-size:13.5px; color:{warna}; margin-bottom:4px;">
+                        #{int(row['peringkat'])} — Risiko {row['kategori_risiko']} ({row['skor_risiko']:.2f}/100)
+                    </div>
+                    <div style="font-weight:600; color:#0F172A; margin-bottom:5px;">
+                        📍 {row['lokasi_terdekat']}
+                    </div>
+                    <table style="width:100%; border-collapse:collapse;">
+                        <tr><td><b>Kawasan</b></td><td>: {row['wilayah']}</td></tr>
+                        <tr><td><b>Koordinat</b></td><td>: {row['latitude']:.4f}, {row['longitude']:.4f}</td></tr>
+                        <tr><td><b>FRP</b></td><td>: {row['frp']:.2f} MW</td></tr>
+                        <tr><td><b>Confidence</b></td><td>: {row['confidence_asli']} ({row['confidence_num']:.0f}%)</td></tr>
+                        <tr><td><b>Waktu</b></td><td>: {row['acq_date']} {row['acq_time_fmt']}</td></tr>
+                        <tr><td><b>Satelit</b></td><td>: {row['satellite_nama']}</td></tr>
+                    </table>
+                    <div style="margin-top:6px; padding:6px; background:#F8FAFC; border-left:3px solid {warna}; font-size:11.5px; color:#1E293B;">
+                        {row['rekomendasi']}
+                    </div>
+                </div>
+                """
+                folium.CircleMarker(
+                    location=[row["latitude"], row["longitude"]],
+                    radius=radius,
+                    color="#FFFFFF",
+                    weight=0.9,
+                    fill=True,
+                    fill_color=warna,
+                    fill_opacity=0.88,
+                    popup=folium.Popup(popup_html, max_width=295),
+                    tooltip=(
+                        f"#{int(row['peringkat'])} {row['lokasi_terdekat']} | "
+                        f"Skor: {row['skor_risiko']:.1f} ({row['kategori_risiko']}) | FRP: {row['frp']:.1f} MW"
+                    ),
+                ).add_to(peta)
+
+        # Panel Legenda Mengambang di Sudut Kanan Atas Peta (tidak menutupi scale bar)
+        legenda_html = """
+        <div style="position: fixed; top: 14px; right: 14px; z-index: 9999;
+                    background: rgba(15, 23, 42, 0.88); color: #F8FAFC;
+                    padding: 10px 13px; border-radius: 9px; font-family: sans-serif;
+                    font-size: 11.5px; border: 1px solid rgba(255,255,255,0.18);
+                    box-shadow: 0 4px 12px rgba(0,0,0,0.35); line-height: 1.55;">
+            <div style="font-weight: 700; margin-bottom: 4px; font-size: 12px;">🔥 Legenda Risiko Fuzzy Mamdani</div>
+            <div><span style="display:inline-block;width:10px;height:10px;border-radius:50%;background:#DC2626;margin-right:6px;"></span><b>Tinggi (≥ 70)</b> — Prioritas Darurat</div>
+            <div><span style="display:inline-block;width:10px;height:10px;border-radius:50%;background:#F59E0B;margin-right:6px;"></span><b>Sedang (40–69,9)</b> — Waspada &amp; Verifikasi</div>
+            <div><span style="display:inline-block;width:10px;height:10px;border-radius:50%;background:#16A34A;margin-right:6px;"></span><b>Rendah (&lt; 40)</b> — Pemantauan Rutin</div>
+            <div style="margin-top:5px; padding-top:4px; border-top:1px solid rgba(255,255,255,0.15); font-size:10.5px; color:#CBD5E1;">
+                Heatmap: <span style="background:linear-gradient(90deg,#22C55E,#FACC15,#F97316,#DC2626);padding:0 26px;border-radius:3px;">&nbsp;</span> Padat / Tinggi
+            </div>
+        </div>
+        """
+        peta.get_root().html.add_child(folium.Element(legenda_html))
 
         st_folium(
             peta,
             width=None,
-            height=530,
+            height=545,
             returned_objects=[],
-            key=f"peta_indo_{gaya_peta}_{len(df_map)}",
+            key=f"peta_indo_{gaya_peta}_{fokus_pulau}_{tampil_heatmap}_{tampil_marker}_{len(df_map)}",
         )
 
 
@@ -424,7 +511,8 @@ with tab_ranking:
     else:
         kolom_tampil = [
             "peringkat",
-            "wilayah",
+            "lokasi_terdekat",
+            "provinsi",
             "acq_date",
             "acq_time_fmt",
             "latitude",
@@ -437,8 +525,9 @@ with tab_ranking:
         ]
         df_tabel = df_filtered[kolom_tampil].rename(
             columns={
-                "peringkat": "Peringkat",
-                "wilayah": "Wilayah",
+                "peringkat": "Rank",
+                "lokasi_terdekat": "Lokasi Terdekat",
+                "provinsi": "Provinsi",
                 "acq_date": "Tanggal",
                 "acq_time_fmt": "Waktu",
                 "latitude": "Latitude",
@@ -446,7 +535,7 @@ with tab_ranking:
                 "frp": "FRP (MW)",
                 "confidence_num": "Confidence (%)",
                 "skor_risiko": "Skor Fuzzy",
-                "kategori_risiko": "Kategori Risiko",
+                "kategori_risiko": "Kategori",
                 "satellite_nama": "Satelit",
             }
         )
@@ -454,13 +543,13 @@ with tab_ranking:
         st.dataframe(
             df_tabel,
             use_container_width=True,
-            height=340,
+            height=350,
             hide_index=True,
         )
 
         csv_out = df_tabel.to_csv(index=False).encode("utf-8")
         st.download_button(
-            label="⬇️ Unduh Hasil Penilaian Risiko (CSV)",
+            label="⬇️ Unduh Hasil Penilaian Risiko + Nama Lokasi (CSV)",
             data=csv_out,
             file_name="hasil_penilaian_risiko_fuzzy_indonesia.csv",
             mime="text/csv",
@@ -494,7 +583,7 @@ with tab_ranking:
                 y="confidence_num",
                 color="kategori_risiko",
                 size="skor_risiko",
-                hover_data=["wilayah", "acq_date", "skor_risiko"],
+                hover_data=["lokasi_terdekat", "acq_date", "skor_risiko"],
                 title="FRP vs Confidence per Kategori Risiko",
                 labels={
                     "frp": "FRP — Fire Radiative Power (MW)",
@@ -523,16 +612,34 @@ with tab_simulator:
         horizontal=True,
     )
 
+    titik_terpilih_meta = None
     if mode_sim == "Pilih dari Titik Hotspot Dataset" and not df_filtered.empty:
         opsi_titik = {
-            f"Peringkat #{int(r['peringkat'])} — {r['wilayah']} | FRP={r['frp']:.1f} MW, Conf={r['confidence_num']:.0f}% (Skor {r['skor_risiko']:.2f})": (
-                float(r["frp"]),
-                float(r["confidence_num"]),
-            )
+            f"#{int(r['peringkat'])} — {r['lokasi_terdekat']} | FRP={r['frp']:.1f} MW, Conf={r['confidence_num']:.0f}% (Skor {r['skor_risiko']:.2f})": r
             for _, r in df_filtered.head(50).iterrows()
         }
         pilihan_t = st.selectbox("Pilih salah satu hotspot (Top 50):", list(opsi_titik.keys()))
-        frp_sim, conf_sim = opsi_titik[pilihan_t]
+        titik_terpilih_meta = opsi_titik[pilihan_t]
+        frp_sim = float(titik_terpilih_meta["frp"])
+        conf_sim = float(titik_terpilih_meta["confidence_num"])
+
+        col_geo1, col_geo2 = st.columns([3, 1.5])
+        with col_geo1:
+            st.info(
+                f"📍 **Lokasi Terdekat:** {titik_terpilih_meta['lokasi_terdekat']} "
+                f"(Koordinat: `{titik_terpilih_meta['latitude']:.4f}, {titik_terpilih_meta['longitude']:.4f}`)"
+            )
+        with col_geo2:
+            if st.button("🔍 Cek Kecamatan/Desa (OSM)", use_container_width=True):
+                try:
+                    with st.spinner("Mencari alamat detail OpenStreetMap..."):
+                        alamat_osm = reverse_geocode_osm(
+                            float(titik_terpilih_meta["latitude"]),
+                            float(titik_terpilih_meta["longitude"]),
+                        )
+                    st.success(f"Alamat Detail: {alamat_osm}")
+                except Exception as err:
+                    st.warning(f"Layanan Nominatim sedang sibuk ({err}). Gunakan lokasi terdekat di atas.")
     else:
         col_s1, col_s2 = st.columns(2)
         with col_s1:
@@ -663,7 +770,7 @@ with tab_teori:
     st.subheader("Kamus Singkat Istilah Sistem")
     st.markdown(
         """
-        - **NASA FIRMS (*Fire Information for Resource Management System*):** Layanan satelit resmi NASA yang menyediakan data titik panas kebakaran secara *Near Real-Time*.
+        - **NASA FIRMS (*Fire Information for Resource Management System*):** Layanan satelit resmi NASA yang menyediakan data titik panas kebakaran secara *Near Real-Time* (keterlambatan wajar ±1–3 jam sejak satelit melintas di atas Indonesia).
         - **FRP (*Fire Radiative Power*):** Daya radiasi panas api dalam satuan **Megawatt (MW)**; menunjukkan seberapa kuat/besar intensitas kebakaran.
         - **Confidence (Tingkat Kepercayaan):** Tingkat keyakinan satelit (`0–100%`) bahwa anomali suhu yang terdeteksi benar-benar api kebakaran.
         - **Fuzzifikasi:** Mengubah nilai input numerik (*crisp*) menjadi derajat keanggotaan `[0, 1]` pada himpunan linguistik (*Rendah, Sedang, Tinggi*).

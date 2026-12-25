@@ -17,6 +17,7 @@ import pandas as pd
 import requests
 
 from src.fuzzy_mamdani import evaluasi_risiko_hotspot, konversi_confidence
+from src.lokasi_indonesia import cari_lokasi_terdekat_batch
 
 
 DATA_DIR = Path(__file__).resolve().parent.parent / "data"
@@ -174,6 +175,15 @@ def proses_dataframe_hotspot(df_raw: pd.DataFrame, filter_indonesia: bool = True
     df["kategori_risiko"] = kategori_list
     df["warna_risiko"] = warna_list
     df["rekomendasi"] = rekomendasi_list
+
+    # Tambahkan nama lokasi terdekat (Kabupaten/Kota & Provinsi Indonesia) secara instan
+    kota_l, prov_l, jarak_l, label_l = cari_lokasi_terdekat_batch(
+        df["latitude"].to_numpy(), df["longitude"].to_numpy()
+    )
+    df["kota_terdekat"] = kota_l
+    df["provinsi"] = prov_l
+    df["jarak_kota_km"] = jarak_l
+    df["lokasi_terdekat"] = label_l
 
     # Urutkan dari skor risiko tertinggi (paling berbahaya di atas)
     df = df.sort_values(by=["skor_risiko", "frp"], ascending=[False, False]).reset_index(drop=True)
