@@ -70,7 +70,7 @@ st.markdown(
             color: #E2E8F0;
             font-size: 0.93rem;
         }
-        .kpi-card { background: rgba(19,31,49,.76); backdrop-filter: blur(12px); border: 1px solid rgba(148,163,184,.18); border-radius: 15px; padding: 1rem 1.1rem; box-shadow: 0 8px 22px rgba(0,0,0,.14); transition: transform .22s ease, box-shadow .22s ease, border-color .22s ease; min-height: 115px; }
+        .kpi-card { background: rgba(19,31,49,.76); backdrop-filter: blur(12px); border: 1px solid rgba(148,163,184,.18); border-radius: 15px; padding: 1rem 1.1rem; box-shadow: 0 8px 22px rgba(0,0,0,.14); transition: transform .22s ease, box-shadow .22s ease, border-color .22s ease; min-height: 138px; height: 100%; display: flex; flex-direction: column; justify-content: space-between; }
         .kpi-card:hover { transform: translateY(-4px); border-color: rgba(148,163,184,.38); box-shadow: 0 12px 28px rgba(0,0,0,.25), 0 0 20px var(--risk-glow,rgba(56,189,248,.12)); }
         .kpi-title {
             font-size: 0.8rem;
@@ -109,16 +109,24 @@ st.markdown(
 
 
 # =============================================================================
-# CACHE LOADER
+# CACHE LOADER (v2: mencakup kolom lokasi_terdekat & provinsi)
 # =============================================================================
 @st.cache_data(show_spinner=False)
-def cached_default(pilihan: str) -> pd.DataFrame:
+def cached_default(pilihan: str, _schema_v: int = 2) -> pd.DataFrame:
     return muat_dataset_default(pilihan)
 
 
 @st.cache_data(ttl=600, show_spinner=False)
-def cached_live_publik(nama_feed: str):
+def cached_live_publik(nama_feed: str, _schema_v: int = 2):
     return muat_live_nasa_firms_publik(nama_feed)
+
+
+def get_saved_map_key() -> str:
+    """Membaca NASA_FIRMS_MAP_KEY dari Streamlit Secrets jika telah dikonfigurasi."""
+    try:
+        return str(st.secrets.get("NASA_FIRMS_MAP_KEY", "")).strip()
+    except Exception:
+        return ""
 
 
 # =============================================================================
@@ -157,7 +165,7 @@ with st.sidebar:
 
     if mode_data == "Dataset Bawaan (Offline / Siap Demo)":
         pilihan_ds = st.selectbox("Pilih Dataset:", list(DEFAULT_DATASETS.keys()))
-        df_hotspot = cached_default(pilihan_ds)
+        df_hotspot = cached_default(pilihan_ds, _schema_v=2)
         info_sumber = f"Dataset Lokal Resmi NASA FIRMS — {pilihan_ds}"
 
     elif mode_data == "Live NASA FIRMS Resmi (Tanpa API Key)":
@@ -166,21 +174,25 @@ with st.sidebar:
             st.cache_data.clear()
         try:
             with st.spinner("Mengunduh data langsung dari server NASA FIRMS..."):
-                df_hotspot, url_used = cached_live_publik(pilihan_feed)
+                df_hotspot, url_used = cached_live_publik(pilihan_feed, _schema_v=2)
             info_sumber = f"Live NASA FIRMS (Near Real-Time) — {pilihan_feed}"
             st.success(f"Berhasil memuat {len(df_hotspot)} titik panas Indonesia!")
         except Exception as err:
             st.error(f"Gagal mengakses server NASA FIRMS: {err}")
             st.info("Otomatis beralih ke dataset bawaan agar aplikasi tetap berjalan.")
             fallback = list(DEFAULT_DATASETS.keys())[0]
-            df_hotspot = cached_default(fallback)
+            df_hotspot = cached_default(fallback, _schema_v=2)
             info_sumber = f"Fallback Offline — {fallback}"
 
     elif mode_data == "Live NASA FIRMS API (Pakai MAP_KEY)":
-        st.caption(
-            "Dapatkan MAP_KEY gratis di [firms.modaps.eosdis.nasa.gov/api/map_key](https://firms.modaps.eosdis.nasa.gov/api/map_key/)."
-        )
-        map_key = st.text_input("Masukkan NASA FIRMS MAP_KEY:", type="password")
+        saved_key = get_saved_map_key()
+        if saved_key:
+            st.success("🔑 MAP_KEY tersimpan aman di Streamlit Secrets.")
+        else:
+            st.caption(
+                "Dapatkan MAP_KEY gratis di [firms.modaps.eosdis.nasa.gov/api/map_key](https://firms.modaps.eosdis.nasa.gov/api/map_key/)."
+            )
+        map_key = st.text_input("Masukkan NASA FIRMS MAP_KEY:", value=saved_key, type="password")
         source_api = st.selectbox("Sumber Satelit:", ["MODIS_NRT", "VIIRS_NOAA20_NRT", "VIIRS_SNPP_NRT"])
         hari_api = st.slider("Rentang Hari Terakhir:", min_value=1, max_value=10, value=5)
         if st.button("📡 Tarik Data via API", use_container_width=True, type="primary"):
@@ -197,9 +209,9 @@ with st.sidebar:
             df_hotspot = st.session_state["df_api"]
             info_sumber = st.session_state["info_api"]
         else:
-            st.info("Masukkan MAP_KEY lalu klik tombol di atas. Menampilkan dataset bawaan sementara.")
+            st.info("Klik tombol 'Tarik Data via API' di atas. Menampilkan dataset bawaan sementara.")
             fallback = list(DEFAULT_DATASETS.keys())[0]
-            df_hotspot = cached_default(fallback)
+            df_hotspot = cached_default(fallback, _schema_v=2)
             info_sumber = f"Preview Offline — {fallback}"
 
     else:
@@ -216,8 +228,20 @@ with st.sidebar:
         else:
             st.info("Unggah file CSV NASA FIRMS (harus memuat kolom latitude, longitude, frp, confidence).")
             fallback = list(DEFAULT_DATASETS.keys())[0]
-            df_hotspot = cached_default(fallback)
+            df_hotspot = cached_default(fallback, _schema_v=2)
             info_sumber = f"Preview Offline — {fallback}"
+
+    # Safety guard: pastikan kolom lokasi_terdekat & provinsi selalu ada (anti-stale cache)
+    if not df_hotspot.empty and ("lokasi_terdekat" not in df_hotspot.columns or "provinsi" not in df_hotspot.columns):
+        from src.lokasi_indonesia import cari_lokasi_terdekat_batch
+        k_l, p_l, j_l, lbl_l = cari_lokasi_terdekat_batch(
+            df_hotspot["latitude"].to_numpy(), df_hotspot["longitude"].to_numpy()
+        )
+        df_hotspot = df_hotspot.copy()
+        df_hotspot["kota_terdekat"] = k_l
+        df_hotspot["provinsi"] = p_l
+        df_hotspot["jarak_kota_km"] = j_l
+        df_hotspot["lokasi_terdekat"] = lbl_l
 
     st.divider()
     st.header("🔍 Filter Pemantauan")
@@ -496,8 +520,14 @@ with tab_peta:
                         icon=pulse_icon, interactive=False,
                     ).add_to(peta)
 
-        # Panel Legenda Mengambang di Sudut Kanan Atas Peta (tidak menutupi scale bar)
+        # Panel Legenda Mengambang di Sudut Kanan Atas Peta + animasi radar pulse di dalam iframe Folium
         legenda_html = """
+        <style>
+            @keyframes riskPulse {
+                0%, 100% { transform: scale(0.82); opacity: 0.45; }
+                50% { transform: scale(1.55); opacity: 0.10; }
+            }
+        </style>
         <div style="position: fixed; top: 14px; right: 14px; z-index: 9999;
                     background: rgba(15, 23, 42, 0.88); color: #F8FAFC;
                     padding: 10px 13px; border-radius: 9px; font-family: sans-serif;
