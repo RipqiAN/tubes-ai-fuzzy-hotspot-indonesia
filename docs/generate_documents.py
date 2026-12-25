@@ -46,6 +46,8 @@ JUDUL = (
     "Menggunakan Fuzzy Mamdani pada Aplikasi Web Pemantauan Berbasis Data NASA FIRMS"
 )
 REPO_URL = "https://github.com/RipqiAN/tubes-ai-fuzzy-hotspot-indonesia"
+STREAMLIT_URL = "https://tubes-ai-fuzzy-hotspot-indonesia-uijndgjmlvsbtxzrgaohcr.streamlit.app/"
+GENI_URL = "https://geni-indonesia.vercel.app/"
 
 ANGGOTA = [
     ("101032400154", "Mahardika Kusuma Adjie"),
@@ -151,7 +153,9 @@ def buat_laporan_docx():
     p3.alignment = WD_ALIGN_PARAGRAPH.CENTER
     r3 = p3.add_run(
         "\nDosen Pengampu:\nTim Dosen Kecerdasan Buatan (Dr. Budhi Irawan, ST., MT. / Dr. Andrew Brian Osmond, ST., MT. / Dr. Astri Novianty, ST., MT.)\n\n"
-        f"Repository GitHub:\n{REPO_URL}\n\n\n"
+        f"Repository GitHub:\n{REPO_URL}\n"
+        f"Web App Python (Streamlit): {STREAMLIT_URL}\n"
+        f"Interactive Web App (React.js — GENI): {GENI_URL}\n\n\n"
         "PROGRAM STUDI S1 TEKNIK KOMPUTER\n"
         "FAKULTAS TEKNIK ELEKTRO\n"
         "UNIVERSITAS TELKOM\n"
@@ -302,6 +306,8 @@ def buat_laporan_docx():
         "src/visualisasi.py: penghasil grafik kurva keanggotaan dan diagram area Centroid.",
         "app.py: antarmuka web pemantauan interaktif berbasis Streamlit & Folium (peta OpenStreetMap/Satelit, ranking prioritas, grafik Plotly, serta simulator bedah proses Fuzzy).",
         "notebooks/Simulasi_Fuzzy_Mamdani_NASA_FIRMS.ipynb: notebook eksperimen siap jalankan di Google Colab.",
+        f"Web App Python Live (Streamlit): {STREAMLIT_URL}",
+        f"Interactive Web App Pendukung (React.js — GENI): {GENI_URL} — antarmuka web pemantauan interaktif berbasis React.js yang melengkapi pemantauan titik panas Indonesia dengan visualisasi heatmap kepadatan, kualitas udara PM2.5, arah angin, dan proyeksi sebaran asap.",
     ]:
         doc.add_paragraph(item, style="List Bullet")
 
@@ -435,7 +441,9 @@ def buat_laporan_pdf():
     story.append(Spacer(1, 1.2 * cm))
     story.append(
         Paragraph(
-            f"<b>Repository GitHub:</b><br/>{REPO_URL}<br/><br/>"
+            f"<b>Repository GitHub:</b><br/>{REPO_URL}<br/>"
+            f"<b>Web App Python (Streamlit):</b> {STREAMLIT_URL}<br/>"
+            f"<b>Interactive Web App (React.js — GENI):</b> {GENI_URL}<br/><br/>"
             "<b>Dosen Pengampu:</b><br/>Tim Dosen Kecerdasan Buatan (Dr. Budhi Irawan, ST., MT. / "
             "Dr. Andrew Brian Osmond, ST., MT. / Dr. Astri Novianty, ST., MT.)<br/><br/><br/>"
             "<b>PROGRAM STUDI S1 TEKNIK KOMPUTER<br/>FAKULTAS TEKNIK ELEKTRO<br/>UNIVERSITAS TELKOM<br/>2026</b>",
@@ -525,10 +533,13 @@ def buat_laporan_pdf():
     story.append(Paragraph("4.1 Implementasi Aplikasi Web Python", s_h2))
     story.append(
         Paragraph(
-            f"Program diimplementasikan 100% menggunakan Python pada repository <b>{REPO_URL}</b>, terdiri atas modul "
-            "<b>src/fuzzy_mamdani.py</b> (perhitungan Mamdani dari nol), <b>src/data_loader.py</b> (mendukung CSV offline, "
-            "live feed resmi NASA FIRMS tanpa API key, NASA FIRMS API MAP_KEY, serta upload CSV), <b>app.py</b> (web Streamlit + peta Folium), "
-            "dan notebook Google Colab.",
+            f"Program utama diimplementasikan 100% menggunakan Python pada repository <b>{REPO_URL}</b> (live di <b>{STREAMLIT_URL}</b>), "
+            "terdiri atas modul <b>src/fuzzy_mamdani.py</b> (perhitungan Mamdani dari nol), <b>src/data_loader.py</b> (mendukung CSV offline, "
+            "live feed resmi NASA FIRMS tanpa API key, NASA FIRMS API MAP_KEY, serta upload CSV), <b>src/lokasi_indonesia.py</b> "
+            "(deteksi otomatis kabupaten/kota & provinsi terdekat), <b>app.py</b> (web Streamlit + peta Dark Mode & Heatmap Folium), "
+            "dan notebook Google Colab. Sebagai pelengkap antarmuka pemantauan interaktif, kelompok juga menyertakan "
+            f"<b>Interactive Web App (React.js) — GENI</b> pada tautan <b>{GENI_URL}</b> yang menampilkan sebaran titik panas, "
+            "heatmap kepadatan, kualitas udara PM2.5, angin, dan proyeksi arah asap secara interaktif.",
             s_body,
         )
     )
@@ -800,20 +811,20 @@ def buat_slide_pptx():
 
     # SLIDE 8: DEMO APLIKASI WEB
     s8 = prs.slides.add_slide(blank_layout)
-    add_header(s8, "7. Implementasi Program Python & Aplikasi Web Pemantauan", "Dibangun 100% dengan Python (NumPy + Streamlit + Folium)")
+    add_header(s8, "7. Implementasi Program Python & Aplikasi Web Pemantauan", "Dibangun 100% dengan Python (NumPy + Streamlit + Folium) + GENI React.js")
     add_bullets(
         s8,
         [
             "src/fuzzy_mamdani.py: kode Mamdani ditulis eksplisit dari nol (bukan black-box).",
-            "Peta Indonesia Interaktif (OpenStreetMap & Satelit) dengan warna kode risiko.",
+            "Peta Dark Mode + Heatmap + Deteksi otomatis nama Kabupaten/Kota & Provinsi terdekat.",
             "4 Jalur Data: CSV Offline, Live NASA FIRMS tanpa API Key, API MAP_KEY, & Upload CSV.",
-            "Tab Ranking Prioritas + Tab Simulator Bedah Proses Fuzzy secara real-time.",
+            "Interactive Web App Pendukung (React.js — GENI): geni-indonesia.vercel.app (PM2.5, angin, & arah asap).",
         ],
         left=0.55,
-        top=1.7,
+        top=1.65,
         width=5.6,
-        height=5.0,
-        font_size=16.5,
+        height=5.2,
+        font_size=15.5,
     )
     s8.shapes.add_picture(str(IMG_DIR / "05_tampilan_web_streamlit.png"), PInches(6.45), PInches(1.38), height=PInches(5.85))
 
@@ -825,42 +836,44 @@ def buat_slide_pptx():
         s9,
         [
             "MODIS (153 titik): 25 Risiko Tinggi (16,3%), 35 Risiko Sedang (22,9%), 93 Risiko Rendah (60,8%).",
-            "Prioritas #1 tertinggi: Hotspot Sulawesi (FRP 238,69 MW, Confidence 100%) → Skor Risiko 82,15 (Tinggi).",
+            "Prioritas #1 tertinggi: ±33 km dari Kolonodale (Morowali Utara, Sulteng) — FRP 238,69 MW → Skor 82,15 (Tinggi).",
         ],
         left=0.7,
         top=5.65,
         width=11.9,
         height=1.5,
-        font_size=16,
+        font_size=15.5,
     )
 
     # SLIDE 10: KESIMPULAN & PENUTUP
     s10 = prs.slides.add_slide(blank_layout)
     set_bg(s10, NAVY)
-    tb10 = s10.shapes.add_textbox(PInches(0.9), PInches(1.2), PInches(11.5), PInches(5.5))
+    tb10 = s10.shapes.add_textbox(PInches(0.9), PInches(0.9), PInches(11.5), PInches(6.0))
     tf10 = tb10.text_frame
     tf10.word_wrap = True
     p = tf10.paragraphs[0]
     p.text = "9. Kesimpulan & Terima Kasih"
-    p.font.size = PPt(30)
+    p.font.size = PPt(28)
     p.font.bold = True
     p.font.color.rgb = WHITE
 
     for line in [
         "",
         "•  Fuzzy Mamdani berhasil mengubah data mentah NASA FIRMS (FRP & Confidence) menjadi skor prioritas risiko (0–100) yang luwes dan terukur.",
-        "•  Seluruh algoritma dan web pemantauan dibangun 100% dalam bahasa Python, diverifikasi dengan perhitungan manual, dan diuji pada data asli Indonesia.",
+        "•  Seluruh algoritma dan web pemantauan dibangun 100% dalam bahasa Python, diverifikasi hitung manual, dan dilengkapi Interactive Web App (React.js).",
         "",
         f"GitHub Repository:  {REPO_URL}",
+        f"Web App Python (Streamlit):  {STREAMLIT_URL}",
+        f"Interactive Web App (React.js — GENI):  {GENI_URL}",
         "",
         "Kelompok 9 — TK-48-07 (Universitas Telkom)",
         "Mahardika Kusuma Adjie  |  Taufik Dista Nurhadi  |  Ripqi Aqil Nurjamil",
     ]:
         pl = tf10.add_paragraph()
         pl.text = line
-        pl.font.size = PPt(17 if line.startswith("•") else 16)
-        pl.font.color.rgb = PRGB(0xFC, 0xA5, 0xA5) if "GitHub" in line else PRGB(0xE2, 0xE8, 0xF0)
-        pl.space_after = PPt(8)
+        pl.font.size = PPt(15.5 if line.startswith("•") else 14.5)
+        pl.font.color.rgb = PRGB(0xFC, 0xA5, 0xA5) if ("http" in line or "GitHub" in line) else PRGB(0xE2, 0xE8, 0xF0)
+        pl.space_after = PPt(6)
 
     out_pptx = DOCS_DIR / "Slide_Presentasi_Tubes_AI_Kelompok_9.pptx"
     prs.save(out_pptx)

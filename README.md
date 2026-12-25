@@ -14,6 +14,12 @@ Dibuat untuk **Tugas Besar Mata Kuliah Kecerdasan Buatan** — Prodi S1 Teknik K
 
 ---
 
+## 🔗 Tautan Aplikasi Live
+- **Aplikasi Web Utama — Python (Streamlit + Fuzzy Mamdani):** https://tubes-ai-fuzzy-hotspot-indonesia-uijndgjmlvsbtxzrgaohcr.streamlit.app/
+- **Interactive Web App Pendukung — React.js (GENI):** https://geni-indonesia.vercel.app/
+
+---
+
 ## 🎯 Deskripsi Masalah
 Data titik panas (*hotspot*) dari **NASA FIRMS** hanya menampilkan koordinat lokasi dan atribut mentah seperti **FRP (*Fire Radiative Power*)** dan **Confidence (Tingkat Kepercayaan)**, sehingga seluruh titik tampak setara dan sulit ditentukan mana yang paling berbahaya untuk diprioritaskan. Karena batas tingkat risiko bersifat samar (*fuzzy*) dan tidak dapat dipotong secara kaku, dibangun sistem penilaian risiko berbasis **Fuzzy Mamdani** yang divisualisasikan pada aplikasi web pemantauan interaktif.
 
