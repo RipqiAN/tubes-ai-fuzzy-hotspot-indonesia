@@ -52,16 +52,16 @@ st.set_page_config(
 st.markdown(
     """
     <style>
-        .main-header {
-            background: linear-gradient(135deg, #0F172A 0%, #7F1D1D 100%);
-            padding: 1.35rem 1.8rem;
-            border-radius: 12px;
-            color: white;
-            margin-bottom: 1.15rem;
-            box-shadow: 0 4px 12px rgba(15, 23, 42, 0.18);
-        }
+        @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap');
+        :root { color-scheme: dark; }
+        html, body, [class*="css"] { font-family: 'Inter', sans-serif; }
+        .stApp { background: radial-gradient(ellipse at 8% 0%, #17243b 0%, #0b1220 42%, #080e19 100%); color: #e5edf8; }
+        [data-testid="stHeader"] { background: rgba(8,14,25,.72); }
+        [data-testid="stSidebar"] { background: linear-gradient(180deg,#101a2b,#0b1220); border-right: 1px solid rgba(148,163,184,.14); }
+        .block-container { max-width: 1500px; padding-top: 1.4rem; padding-bottom: 2rem; }
+        .main-header { background: linear-gradient(105deg,rgba(127,29,29,.96),rgba(220,38,38,.92) 52%,rgba(249,115,22,.9)); padding: 1.15rem 1.55rem; border-radius: 16px; color: white; margin-bottom: 1.05rem; box-shadow: 0 12px 30px rgba(220,38,38,.14); border: 1px solid rgba(255,255,255,.18); }
         .main-header h1 {
-            font-size: 1.6rem;
+            font-size: 1.35rem;
             margin: 0 0 0.3rem 0;
             color: #FFFFFF;
         }
@@ -70,30 +70,38 @@ st.markdown(
             color: #E2E8F0;
             font-size: 0.93rem;
         }
-        .kpi-card {
-            background: #FFFFFF;
-            border: 1px solid #E2E8F0;
-            border-radius: 10px;
-            padding: 0.9rem 1.1rem;
-            box-shadow: 0 1px 4px rgba(0,0,0,0.06);
-        }
+        .kpi-card { background: rgba(19,31,49,.76); backdrop-filter: blur(12px); border: 1px solid rgba(148,163,184,.18); border-radius: 15px; padding: 1rem 1.1rem; box-shadow: 0 8px 22px rgba(0,0,0,.14); transition: transform .22s ease, box-shadow .22s ease, border-color .22s ease; min-height: 115px; }
+        .kpi-card:hover { transform: translateY(-4px); border-color: rgba(148,163,184,.38); box-shadow: 0 12px 28px rgba(0,0,0,.25), 0 0 20px var(--risk-glow,rgba(56,189,248,.12)); }
         .kpi-title {
             font-size: 0.8rem;
-            color: #64748B;
+            color: #9aabc1;
             font-weight: 700;
             text-transform: uppercase;
             letter-spacing: 0.03em;
         }
         .kpi-value {
-            font-size: 1.85rem;
+            font-size: 2.15rem;
             font-weight: 800;
             margin-top: 0.18rem;
         }
         .kpi-sub {
             font-size: 0.78rem;
-            color: #64748B;
+            color: #9aabc1;
             margin-top: 0.1rem;
         }
+        [data-testid="stTabs"] [role="tablist"] { gap: .45rem; border-bottom: 1px solid rgba(148,163,184,.14); }
+        [data-testid="stTabs"] button[role="tab"] { border: 1px solid transparent; border-radius: 999px; padding: .5rem .9rem; color: #a9b8cc; transition: all .2s ease; }
+        [data-testid="stTabs"] button[role="tab"]:hover { background: rgba(148,163,184,.1); color: #fff; }
+        [data-testid="stTabs"] button[role="tab"][aria-selected="true"] { color: #fff; background: linear-gradient(110deg,rgba(220,38,38,.22),rgba(249,115,22,.16)); border-color: rgba(248,113,113,.35); }
+        [data-testid="stMarkdownContainer"] p, [data-testid="stCaptionContainer"] { color: #adbbcf; }
+        h1,h2,h3,h4 { color: #edf4ff !important; letter-spacing: -.025em; }
+        [data-testid="stDataFrame"], [data-testid="stTable"] { border: 1px solid rgba(148,163,184,.16); border-radius: 12px; overflow: hidden; }
+        * { scrollbar-width: thin; scrollbar-color: #394960 transparent; }
+        ::-webkit-scrollbar { width: 7px; height: 7px; } ::-webkit-scrollbar-thumb { background: #394960; border-radius: 8px; }
+        .source-badge { display:inline-flex; align-items:center; gap:.55rem; color:#d9e5f5; background:rgba(19,31,49,.72); border:1px solid rgba(148,163,184,.18); border-radius:999px; padding:.42rem .78rem; font-size:.78rem; margin:0 0 .8rem; }
+        .source-dot { width:8px; height:8px; border-radius:50%; background:#38bdf8; box-shadow:0 0 10px currentColor; animation: sourcePulse 2s ease-in-out infinite; }
+        @keyframes sourcePulse { 50% { opacity:.48; transform:scale(.78); } }
+        @keyframes riskPulse { 0%,100% { transform:scale(.82); opacity:.38; } 50% { transform:scale(1.45); opacity:.12; } }
     </style>
     """,
     unsafe_allow_html=True,
@@ -255,7 +263,10 @@ with st.sidebar:
 # =============================================================================
 # KARTU KPI RINGKASAN
 # =============================================================================
-st.caption(f"📡 **Sumber aktif:** {info_sumber}")
+source_online = info_sumber.startswith("Live NASA FIRMS")
+source_label = "AKTIF · " + info_sumber
+source_color = "#34d399" if source_online else "#94a3b8"
+st.markdown(f'<div class="source-badge"><span class="source-dot" style="color:{source_color};background:{source_color}"></span><span><b>Sumber data</b> &nbsp;{source_label}</span></div>', unsafe_allow_html=True)
 
 total_pt = len(df_filtered)
 n_tinggi = int((df_filtered["kategori_risiko"] == "Tinggi").sum()) if total_pt else 0
@@ -266,9 +277,9 @@ skor_max = float(df_filtered["skor_risiko"].max()) if total_pt else 0.0
 c1, c2, c3, c4 = st.columns(4)
 with c1:
     st.markdown(
-        f"""<div class="kpi-card">
+        f"""<div class="kpi-card" style="--risk-glow:rgba(56,189,248,.2)">
             <div class="kpi-title">Total Hotspot Terpantau</div>
-            <div class="kpi-value" style="color:#0F172A;">{total_pt:,}</div>
+            <div class="kpi-value" style="color:#eaf2ff;">{total_pt:,}</div>
             <div class="kpi-sub">Skor tertinggi: {skor_max:.2f} / 100</div>
         </div>""",
         unsafe_allow_html=True,
@@ -276,7 +287,7 @@ with c1:
 with c2:
     pct_t = (n_tinggi / total_pt * 100) if total_pt else 0
     st.markdown(
-        f"""<div class="kpi-card" style="border-left: 5px solid #DC2626;">
+        f"""<div class="kpi-card" style="border-left: 3px solid #ef4444;--risk-glow:rgba(239,68,68,.25)">
             <div class="kpi-title">🔴 Risiko Tinggi (≥ 70)</div>
             <div class="kpi-value" style="color:#DC2626;">{n_tinggi:,}</div>
             <div class="kpi-sub">{pct_t:.1f}% — Prioritas Darurat</div>
@@ -286,7 +297,7 @@ with c2:
 with c3:
     pct_s = (n_sedang / total_pt * 100) if total_pt else 0
     st.markdown(
-        f"""<div class="kpi-card" style="border-left: 5px solid #F59E0B;">
+        f"""<div class="kpi-card" style="border-left: 3px solid #f59e0b;--risk-glow:rgba(245,158,11,.22)">
             <div class="kpi-title">🟠 Risiko Sedang (40–69,9)</div>
             <div class="kpi-value" style="color:#D97706;">{n_sedang:,}</div>
             <div class="kpi-sub">{pct_s:.1f}% — Waspada &amp; Verifikasi</div>
@@ -296,7 +307,7 @@ with c3:
 with c4:
     pct_r = (n_rendah / total_pt * 100) if total_pt else 0
     st.markdown(
-        f"""<div class="kpi-card" style="border-left: 5px solid #16A34A;">
+        f"""<div class="kpi-card" style="border-left: 3px solid #22c55e;--risk-glow:rgba(34,197,94,.2)">
             <div class="kpi-title">🟢 Risiko Rendah (&lt; 40)</div>
             <div class="kpi-value" style="color:#16A34A;">{n_rendah:,}</div>
             <div class="kpi-sub">{pct_r:.1f}% — Pemantauan Rutin</div>
@@ -473,6 +484,17 @@ with tab_peta:
                         f"Skor: {row['skor_risiko']:.1f} ({row['kategori_risiko']}) | FRP: {row['frp']:.1f} MW"
                     ),
                 ).add_to(peta)
+                if row["kategori_risiko"] == "Tinggi":
+                    pulse_icon = folium.DivIcon(
+                        html=(f'<div style="width:24px;height:24px;border:2px solid {warna};'
+                              'border-radius:50%;background:rgba(239,68,68,.14);'
+                              'animation:riskPulse 2.8s ease-out infinite;box-shadow:0 0 12px rgba(239,68,68,.45)"></div>'),
+                        icon_size=(24, 24), icon_anchor=(12, 12),
+                    )
+                    folium.Marker(
+                        location=[row["latitude"], row["longitude"]],
+                        icon=pulse_icon, interactive=False,
+                    ).add_to(peta)
 
         # Panel Legenda Mengambang di Sudut Kanan Atas Peta (tidak menutupi scale bar)
         legenda_html = """
@@ -573,7 +595,7 @@ with tab_ranking:
                 color_discrete_map={"Rendah": "#16A34A", "Sedang": "#F59E0B", "Tinggi": "#DC2626"},
                 barmode="stack",
             )
-            fig_bar.update_layout(height=360, margin=dict(t=45, b=20, l=20, r=20))
+            fig_bar.update_layout(template="plotly_dark", paper_bgcolor="rgba(0,0,0,0)", plot_bgcolor="rgba(13,22,36,.5)", font=dict(family="Inter, sans-serif", color="#cbd5e1"), height=360, margin=dict(t=45, b=20, l=20, r=20), legend_title_text="Risiko")
             st.plotly_chart(fig_bar, use_container_width=True)
 
         with col_g2:
@@ -592,7 +614,7 @@ with tab_ranking:
                 },
                 color_discrete_map={"Rendah": "#16A34A", "Sedang": "#F59E0B", "Tinggi": "#DC2626"},
             )
-            fig_sc.update_layout(height=360, margin=dict(t=45, b=20, l=20, r=20))
+            fig_sc.update_layout(template="plotly_dark", paper_bgcolor="rgba(0,0,0,0)", plot_bgcolor="rgba(13,22,36,.5)", font=dict(family="Inter, sans-serif", color="#cbd5e1"), height=360, margin=dict(t=45, b=20, l=20, r=20), legend_title_text="Risiko")
             st.plotly_chart(fig_sc, use_container_width=True)
 
 
@@ -667,12 +689,12 @@ with tab_simulator:
     # Ringkasan hasil simulasi
     st.markdown(
         f"""
-        <div style="background:#F8FAFC; border:1px solid #CBD5E1; border-left:6px solid {hasil['warna']};
+        <div style="background:rgba(19,31,49,.82); border:1px solid rgba(148,163,184,.22); border-left:4px solid {hasil['warna']};
                     padding:1rem 1.2rem; border-radius:10px; margin:0.6rem 0 1rem 0;">
             <div style="font-size:1.15rem; font-weight:800; color:{hasil['warna']};">
                 Hasil Penilaian: Skor Risiko = {hasil['skor_risiko']:.2f} / 100 — Kategori {hasil['kategori'].upper()}
             </div>
-            <div style="font-size:0.9rem; color:#334155; margin-top:0.25rem;">
+            <div style="font-size:0.9rem; color:#cbd5e1; margin-top:0.25rem;">
                 Input: <b>FRP = {hasil['frp']:.1f} MW</b> &nbsp;|&nbsp; <b>Confidence = {hasil['confidence']:.1f}%</b>
                 &nbsp;|&nbsp; Estimasi Manual 10 Sampel (gaya slide kuliah): <b>{skor10:.2f}</b><br/>
                 <i>Rekomendasi: {hasil['rekomendasi']}</i>
