@@ -48,6 +48,7 @@ JUDUL = (
 REPO_URL = "https://github.com/RipqiAN/tubes-ai-fuzzy-hotspot-indonesia"
 STREAMLIT_URL = "https://tubes-ai-fuzzy-hotspot-indonesia-uijndgjmlvsbtxzrgaohcr.streamlit.app/"
 GENI_URL = "https://geni-indonesia.vercel.app/"
+GENI_REPO_URL = "https://github.com/dikzxz/geni-indonesia"
 
 ANGGOTA = [
     ("101032400154", "Mahardika Kusuma Adjie"),
@@ -155,7 +156,8 @@ def buat_laporan_docx():
         "\nDosen Pengampu:\nTim Dosen Kecerdasan Buatan (Dr. Budhi Irawan, ST., MT. / Dr. Andrew Brian Osmond, ST., MT. / Dr. Astri Novianty, ST., MT.)\n\n"
         f"Repository GitHub:\n{REPO_URL}\n"
         f"Web App Python (Streamlit): {STREAMLIT_URL}\n"
-        f"Interactive Web App (React.js — GENI): {GENI_URL}\n\n\n"
+        f"Interactive Web App (React.js — GENI): {GENI_URL}\n"
+        f"GitHub GENI (React.js): {GENI_REPO_URL}\n\n\n"
         "PROGRAM STUDI S1 TEKNIK KOMPUTER\n"
         "FAKULTAS TEKNIK ELEKTRO\n"
         "UNIVERSITAS TELKOM\n"
@@ -307,7 +309,7 @@ def buat_laporan_docx():
         "app.py: antarmuka web pemantauan interaktif berbasis Streamlit & Folium (peta OpenStreetMap/Satelit, ranking prioritas, grafik Plotly, serta simulator bedah proses Fuzzy).",
         "notebooks/Simulasi_Fuzzy_Mamdani_NASA_FIRMS.ipynb: notebook eksperimen siap jalankan di Google Colab.",
         f"Web App Python Live (Streamlit): {STREAMLIT_URL}",
-        f"Interactive Web App Pendukung (React.js — GENI): {GENI_URL} — antarmuka web pemantauan interaktif berbasis React.js yang melengkapi pemantauan titik panas Indonesia dengan visualisasi heatmap kepadatan, kualitas udara PM2.5, arah angin, dan proyeksi sebaran asap.",
+        f"Interactive Web App Pendukung (React.js — GENI): {GENI_URL} (kode sumber: {GENI_REPO_URL}) — antarmuka web pemantauan interaktif berbasis React.js yang melengkapi pemantauan titik panas Indonesia dengan visualisasi heatmap kepadatan, kualitas udara PM2.5, arah angin, dan proyeksi sebaran asap.",
     ]:
         doc.add_paragraph(item, style="List Bullet")
 
@@ -443,7 +445,8 @@ def buat_laporan_pdf():
         Paragraph(
             f"<b>Repository GitHub:</b><br/>{REPO_URL}<br/>"
             f"<b>Web App Python (Streamlit):</b> {STREAMLIT_URL}<br/>"
-            f"<b>Interactive Web App (React.js — GENI):</b> {GENI_URL}<br/><br/>"
+            f"<b>Interactive Web App (React.js — GENI):</b> {GENI_URL}<br/>"
+            f"<b>GitHub GENI (React.js):</b> {GENI_REPO_URL}<br/><br/>"
             "<b>Dosen Pengampu:</b><br/>Tim Dosen Kecerdasan Buatan (Dr. Budhi Irawan, ST., MT. / "
             "Dr. Andrew Brian Osmond, ST., MT. / Dr. Astri Novianty, ST., MT.)<br/><br/><br/>"
             "<b>PROGRAM STUDI S1 TEKNIK KOMPUTER<br/>FAKULTAS TEKNIK ELEKTRO<br/>UNIVERSITAS TELKOM<br/>2026</b>",
@@ -538,7 +541,7 @@ def buat_laporan_pdf():
             "live feed resmi NASA FIRMS tanpa API key, NASA FIRMS API MAP_KEY, serta upload CSV), <b>src/lokasi_indonesia.py</b> "
             "(deteksi otomatis kabupaten/kota & provinsi terdekat), <b>app.py</b> (web Streamlit + peta Dark Mode & Heatmap Folium), "
             "dan notebook Google Colab. Sebagai pelengkap antarmuka pemantauan interaktif, kelompok juga menyertakan "
-            f"<b>Interactive Web App (React.js) — GENI</b> pada tautan <b>{GENI_URL}</b> yang menampilkan sebaran titik panas, "
+            f"<b>Interactive Web App (React.js) — GENI</b> pada tautan <b>{GENI_URL}</b> (repository: <b>{GENI_REPO_URL}</b>) yang menampilkan sebaran titik panas, "
             "heatmap kepadatan, kualitas udara PM2.5, angin, dan proyeksi arah asap secara interaktif.",
             s_body,
         )
@@ -864,7 +867,7 @@ def buat_slide_pptx():
         "",
         f"GitHub Repository:  {REPO_URL}",
         f"Web App Python (Streamlit):  {STREAMLIT_URL}",
-        f"Interactive Web App (React.js — GENI):  {GENI_URL}",
+        f"Interactive Web App (React.js — GENI):  {GENI_URL}  |  {GENI_REPO_URL}",
         "",
         "Kelompok 9 — TK-48-07 (Universitas Telkom)",
         "Mahardika Kusuma Adjie  |  Taufik Dista Nurhadi  |  Ripqi Aqil Nurjamil",

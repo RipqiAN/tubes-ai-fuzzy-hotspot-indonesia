@@ -16,7 +16,7 @@ Dibuat untuk **Tugas Besar Mata Kuliah Kecerdasan Buatan** — Prodi S1 Teknik K
 
 ## 🔗 Tautan Aplikasi Live
 - **Aplikasi Web Utama — Python (Streamlit + Fuzzy Mamdani):** https://tubes-ai-fuzzy-hotspot-indonesia-uijndgjmlvsbtxzrgaohcr.streamlit.app/
-- **Interactive Web App Pendukung — React.js (GENI):** https://geni-indonesia.vercel.app/
+- **Interactive Web App Pendukung — React.js (GENI):** https://geni-indonesia.vercel.app/ (GitHub: https://github.com/dikzxz/geni-indonesia)
 
 ---
 
