@@ -1,6 +1,8 @@
 """
 Generator Laporan Tugas Besar Kecerdasan Buatan Format IEEE 2-Kolom (.pdf & .docx)
 Mengikuti Template_Laporan_Tubes_AI_2025_2026_Fuzzy.docx & Laporan_Tubes_GA_Kelompok_10.pdf.
+- Seluruh huruf 100% hitam pekat (#000000) gaya makalah IEEE resmi
+- Seluruh tabel berukuran fixed pas di dalam 1 kolom (anti-terpotong di PDF, Word, & Google Docs)
 """
 
 from pathlib import Path
@@ -8,13 +10,13 @@ from docx import Document
 from docx.shared import Inches, Pt, RGBColor
 from docx.enum.text import WD_ALIGN_PARAGRAPH
 from docx.enum.section import WD_SECTION
-from docx.oxml import OxmlElement
-from docx.oxml.ns import qn
+from docx.oxml import OxmlElement, parse_xml
+from docx.oxml.ns import qn, nsdecls
 
 from reportlab.lib.pagesizes import A4
 from reportlab.lib import colors
 from reportlab.lib.units import cm
-from reportlab.lib.styles import getSampleStyleSheet, ParagraphStyle
+from reportlab.lib.styles import ParagraphStyle
 from reportlab.platypus import (
     BaseDocTemplate,
     PageTemplate,
@@ -46,6 +48,7 @@ GENI_URL = "https://geni-indonesia.vercel.app/"
 GENI_REPO_URL = "https://github.com/dikzxz/geni-indonesia"
 DRIVE_URL = "https://drive.google.com/drive/folders/1N4VphfpvLYUFeG4ffV4ePxtU1f8zteYW"
 COLAB_URL = "https://colab.research.google.com/drive/1J6dVBj6q9LxsOg4SeHG1OUG24QvghZkc"
+VIDEO_URL = "https://drive.google.com/file/d/1CjvZscrVjCYgzmOIyeOyLxUcQviDEHMu/view"
 
 df_modis = muat_dataset_default("MODIS Indonesia (7 Hari — 153 Hotspot)")
 df_viirs = muat_dataset_default("VIIRS NOAA-20 Indonesia (7 Hari — 917 Hotspot)")
@@ -120,26 +123,25 @@ DEKLARASI_AI = (
 
 
 # =============================================================================
-# 1. BUAT PDF FORMAT IEEE 2-KOLOM (REPORTLAB)
+# 1. BUAT PDF FORMAT IEEE 2-KOLOM (100% HURUF HITAM PEKAT, SEMUA TABEL MUAT LEGA)
 # =============================================================================
 def buat_pdf_ieee():
     out_pdf = DOCS_DIR / "Laporan_Tubes_AI_Kelompok_9_Fuzzy_Mamdani.pdf"
     W, H = A4
-    margin_x = 1.65 * cm
-    margin_top = 1.7 * cm
-    margin_bot = 1.7 * cm
+    margin_x = 1.6 * cm
+    margin_top = 1.65 * cm
+    margin_bot = 1.65 * cm
     gutter = 0.55 * cm
     col_w = (W - 2 * margin_x - gutter) / 2.0
 
-    # Halaman 1: Frame header 1 kolom (atas) + 2 kolom (bawah)
-    header_h = 9.5 * cm
-    p1_bot_h = H - margin_top - margin_bot - header_h - 0.2 * cm
+    # Halaman 1: Header 1 kolom cukup tinggi agar Abstrak + Kata kunci 100% masuk penuh di atas
+    header_h = 10.3 * cm
+    p1_bot_h = H - margin_top - margin_bot - header_h - 0.15 * cm
 
     frame_p1_top = Frame(margin_x, H - margin_top - header_h, W - 2 * margin_x, header_h, id="p1_top", leftPadding=0, rightPadding=0, topPadding=0, bottomPadding=0)
     frame_p1_l = Frame(margin_x, margin_bot, col_w, p1_bot_h, id="p1_left", leftPadding=0, rightPadding=0, topPadding=0, bottomPadding=0)
     frame_p1_r = Frame(margin_x + col_w + gutter, margin_bot, col_w, p1_bot_h, id="p1_right", leftPadding=0, rightPadding=0, topPadding=0, bottomPadding=0)
 
-    # Halaman 2+: 2 kolom penuh
     full_h = H - margin_top - margin_bot
     frame_l = Frame(margin_x, margin_bot, col_w, full_h, id="left", leftPadding=0, rightPadding=0, topPadding=0, bottomPadding=0)
     frame_r = Frame(margin_x + col_w + gutter, margin_bot, col_w, full_h, id="right", leftPadding=0, rightPadding=0, topPadding=0, bottomPadding=0)
@@ -147,8 +149,8 @@ def buat_pdf_ieee():
     def draw_page_num(canvas, doc):
         canvas.saveState()
         canvas.setFont("Times-Roman", 9)
-        canvas.setFillColor(colors.HexColor("#334155"))
-        canvas.drawCentredString(W / 2.0, 1.0 * cm, str(doc.page))
+        canvas.setFillColor(colors.black)
+        canvas.drawCentredString(W / 2.0, 0.95 * cm, str(doc.page))
         canvas.restoreState()
 
     doc = BaseDocTemplate(str(out_pdf), pagesize=A4)
@@ -159,36 +161,42 @@ def buat_pdf_ieee():
         ]
     )
 
-    styles = getSampleStyleSheet()
-    s_title = ParagraphStyle("IEEE_Title", fontName="Times-Bold", fontSize=15, leading=18.5, alignment=1, textColor=colors.black, spaceAfter=8)
-    s_author = ParagraphStyle("IEEE_Author", fontName="Times-Bold", fontSize=9.5, leading=12, alignment=1, textColor=colors.black)
-    s_affil = ParagraphStyle("IEEE_Affil", fontName="Times-Italic", fontSize=8.8, leading=11.5, alignment=1, textColor=colors.HexColor("#1E293B"), spaceAfter=8)
-    s_abs = ParagraphStyle("IEEE_Abs", fontName="Times-Roman", fontSize=8.5, leading=11.2, alignment=4, spaceAfter=4)
-    s_h1 = ParagraphStyle("IEEE_H1", fontName="Times-Bold", fontSize=10, leading=13, alignment=1, textColor=colors.HexColor("#0F172A"), spaceBefore=8, spaceAfter=4)
-    s_h2 = ParagraphStyle("IEEE_H2", fontName="Times-BoldItalic", fontSize=9.3, leading=12, alignment=0, textColor=colors.HexColor("#1E3A8A"), spaceBefore=6, spaceAfter=3)
-    s_body = ParagraphStyle("IEEE_Body", fontName="Times-Roman", fontSize=8.8, leading=11.8, alignment=4, spaceAfter=4.5)
-    s_eq = ParagraphStyle("IEEE_Eq", fontName="Times-Italic", fontSize=8.5, leading=11.5, alignment=1, spaceBefore=3, spaceAfter=4)
-    s_cap = ParagraphStyle("IEEE_Cap", fontName="Times-Italic", fontSize=7.8, leading=10, alignment=1, textColor=colors.HexColor("#334155"), spaceBefore=2, spaceAfter=6)
-    s_tcap = ParagraphStyle("IEEE_TCap", fontName="Times-Bold", fontSize=7.9, leading=10, alignment=1, textColor=colors.HexColor("#0F172A"), spaceBefore=4, spaceAfter=2)
-    s_small = ParagraphStyle("IEEE_Small", fontName="Times-Roman", fontSize=7.7, leading=10.0, alignment=0, spaceAfter=2.2)
-    s_ai = ParagraphStyle("IEEE_AI", fontName="Times-Roman", fontSize=7.4, leading=9.6, alignment=4)
-    s_cell = ParagraphStyle("IEEE_Cell", fontName="Times-Roman", fontSize=7.0, leading=8.5, alignment=0)
+    BLACK = colors.black
+    s_title = ParagraphStyle("IEEE_Title", fontName="Times-Bold", fontSize=14.5, leading=18, alignment=1, textColor=BLACK, spaceAfter=6)
+    s_author = ParagraphStyle("IEEE_Author", fontName="Times-Bold", fontSize=9.3, leading=11.5, alignment=1, textColor=BLACK)
+    s_affil = ParagraphStyle("IEEE_Affil", fontName="Times-Italic", fontSize=8.7, leading=11, alignment=1, textColor=BLACK, spaceAfter=7)
+    s_abs = ParagraphStyle("IEEE_Abs", fontName="Times-Roman", fontSize=8.5, leading=11.0, alignment=4, textColor=BLACK, spaceAfter=3.5)
+    s_h1 = ParagraphStyle("IEEE_H1", fontName="Times-Bold", fontSize=10, leading=12.5, alignment=1, textColor=BLACK, spaceBefore=7, spaceAfter=3.5)
+    s_h2 = ParagraphStyle("IEEE_H2", fontName="Times-BoldItalic", fontSize=9.2, leading=11.5, alignment=0, textColor=BLACK, spaceBefore=5, spaceAfter=2.5)
+    s_body = ParagraphStyle("IEEE_Body", fontName="Times-Roman", fontSize=8.7, leading=11.5, alignment=4, textColor=BLACK, spaceAfter=4)
+    s_eq = ParagraphStyle("IEEE_Eq", fontName="Times-Italic", fontSize=8.4, leading=11, alignment=1, textColor=BLACK, spaceBefore=2.5, spaceAfter=3.5)
+    s_cap = ParagraphStyle("IEEE_Cap", fontName="Times-Italic", fontSize=7.8, leading=9.8, alignment=1, textColor=BLACK, spaceBefore=2, spaceAfter=5)
+    s_tcap = ParagraphStyle("IEEE_TCap", fontName="Times-Bold", fontSize=7.9, leading=9.8, alignment=1, textColor=BLACK, spaceBefore=4, spaceAfter=2)
+    s_small = ParagraphStyle("IEEE_Small", fontName="Times-Roman", fontSize=7.7, leading=9.8, alignment=0, textColor=BLACK, spaceAfter=2)
+    s_cell = ParagraphStyle("IEEE_Cell", fontName="Times-Roman", fontSize=7.1, leading=8.6, alignment=0, textColor=BLACK)
+    s_cell_c = ParagraphStyle("IEEE_CellC", fontName="Times-Roman", fontSize=7.1, leading=8.6, alignment=1, textColor=BLACK)
+    s_th = ParagraphStyle("IEEE_TH", fontName="Times-Bold", fontSize=7.2, leading=8.6, alignment=1, textColor=BLACK)
+    s_ai = ParagraphStyle("IEEE_AI", fontName="Times-Roman", fontSize=7.4, leading=9.5, alignment=4, textColor=BLACK)
 
-    def make_tbl(rows, widths):
-        t = Table(rows, colWidths=widths, repeatRows=1)
+    def make_tbl(headers, rows, widths, center_cols=None):
+        center_cols = set(center_cols or [])
+        data = [[Paragraph(h, s_th) for h in headers]]
+        for row in rows:
+            r_cells = []
+            for idx, val in enumerate(row):
+                if isinstance(val, Paragraph):
+                    r_cells.append(val)
+                else:
+                    r_cells.append(Paragraph(str(val), s_cell_c if idx in center_cols else s_cell))
+            data.append(r_cells)
+        t = Table(data, colWidths=widths, repeatRows=1)
         t.setStyle(
             TableStyle(
                 [
-                    ("BACKGROUND", (0, 0), (-1, 0), colors.HexColor("#1E293B")),
-                    ("TEXTCOLOR", (0, 0), (-1, 0), colors.white),
-                    ("FONTNAME", (0, 0), (-1, 0), "Times-Bold"),
-                    ("FONTNAME", (0, 1), (-1, -1), "Times-Roman"),
-                    ("FONTSIZE", (0, 0), (-1, -1), 7.2),
-                    ("LEADING", (0, 0), (-1, -1), 8.8),
-                    ("ALIGN", (0, 0), (-1, 0), "CENTER"),
+                    ("BACKGROUND", (0, 0), (-1, 0), colors.HexColor("#E5E7EB")),
+                    ("TEXTCOLOR", (0, 0), (-1, -1), BLACK),
                     ("VALIGN", (0, 0), (-1, -1), "MIDDLE"),
-                    ("GRID", (0, 0), (-1, -1), 0.4, colors.HexColor("#94A3B8")),
-                    ("ROWBACKGROUNDS", (0, 1), (-1, -1), [colors.white, colors.HexColor("#F8FAFC")]),
+                    ("GRID", (0, 0), (-1, -1), 0.5, BLACK),
                     ("LEFTPADDING", (0, 0), (-1, -1), 3),
                     ("RIGHTPADDING", (0, 0), (-1, -1), 3),
                     ("TOPPADDING", (0, 0), (-1, -1), 2.5),
@@ -211,7 +219,7 @@ def buat_pdf_ieee():
         ],
         colWidths=[(W - 2 * margin_x) / 3.0] * 3,
     )
-    auth_tbl.setStyle(TableStyle([("ALIGN", (0, 0), (-1, -1), "CENTER"), ("BOTTOMPADDING", (0, 0), (-1, -1), 3)]))
+    auth_tbl.setStyle(TableStyle([("ALIGN", (0, 0), (-1, -1), "CENTER"), ("BOTTOMPADDING", (0, 0), (-1, -1), 2)]))
     story.append(auth_tbl)
     story.append(Paragraph("¹²³Program Studi S1 Teknik Komputer, Fakultas Teknik Elektro, Universitas Telkom, Bandung, Indonesia", s_affil))
     story.append(Paragraph(f"<b>Abstrak—</b>{ABSTRAK}", s_abs))
@@ -281,8 +289,8 @@ def buat_pdf_ieee():
     story.append(Paragraph("Tabel 1. Parameter Fungsi Keanggotaan Input & Output", s_tcap))
     story.append(
         make_tbl(
+            ["Variabel", "Himpunan", "Kurva", "Titik Parameter"],
             [
-                ["Variabel", "Himpunan", "Tipe Kurva", "Titik Parameter"],
                 ["FRP (MW)", "Rendah", "Trap. Kiri", "(0, 0, 10, 30)"],
                 ["FRP (MW)", "Sedang", "Segitiga", "(10, 35, 60)"],
                 ["FRP (MW)", "Tinggi", "Trap. Kanan", "(40, 70, ∞, ∞)"],
@@ -293,12 +301,13 @@ def buat_pdf_ieee():
                 ["Risiko (0–100)", "Sedang", "Segitiga", "(25, 50, 75)"],
                 ["Risiko (0–100)", "Tinggi", "Trap. Kanan", "(55, 75, 100, 100)"],
             ],
-            [2.15 * cm, 1.45 * cm, 1.8 * cm, col_w - 5.4 * cm],
+            [2.2 * cm, 1.45 * cm, 1.85 * cm, col_w - 5.5 * cm],
+            center_cols={1, 2},
         )
     )
-    story.append(Spacer(1, 0.15 * cm))
+    story.append(Spacer(1, 0.12 * cm))
     story.append(RLImage(str(IMG_DIR / "01_fungsi_keanggotaan.png"), width=col_w, height=col_w * 0.29))
-    story.append(Paragraph("Gambar 1. Grafik Fungsi Keanggotaan Input (FRP, Confidence) dan Output (Tingkat Risiko) yang saling tumpang tindih.", s_cap))
+    story.append(Paragraph("Gambar 1. Grafik Fungsi Keanggotaan Input (FRP, Confidence) dan Output (Tingkat Risiko).", s_cap))
 
     story.append(Paragraph("B. Rule Inferensi", s_h2))
     story.append(
@@ -313,13 +322,14 @@ def buat_pdf_ieee():
     w4 = col_w / 4.0
     story.append(
         make_tbl(
+            ["FRP \\ Conf", "Conf Rendah", "Conf Sedang", "Conf Tinggi"],
             [
-                ["FRP \\ Conf", "Conf Rendah", "Conf Sedang", "Conf Tinggi"],
-                ["FRP Rendah", "Rendah (R1)", "Rendah (R2)", "Sedang (R3)"],
-                ["FRP Sedang", "Rendah (R4)", "Sedang (R5)", "Tinggi (R6)"],
-                ["FRP Tinggi", "Sedang (R7)", "Tinggi (R8)", "Tinggi (R9)"],
+                ["<b>FRP Rendah</b>", "Rendah (R1)", "Rendah (R2)", "Sedang (R3)"],
+                ["<b>FRP Sedang</b>", "Rendah (R4)", "Sedang (R5)", "Tinggi (R6)"],
+                ["<b>FRP Tinggi</b>", "Sedang (R7)", "Tinggi (R8)", "Tinggi (R9)"],
             ],
             [w4] * 4,
+            center_cols={0, 1, 2, 3},
         )
     )
     story.append(Spacer(1, 0.1 * cm))
@@ -372,16 +382,17 @@ def buat_pdf_ieee():
     story.append(Paragraph("Tabel 3. Perbandingan Hasil Studi Kasus 1 (FRP 25 MW, Conf 77%)", s_tcap))
     story.append(
         make_tbl(
+            ["Metode Uji", "Sampel x", "Skor", "Kategori", "Status"],
             [
-                ["Metode Uji", "Sampel x", "Skor Risiko", "Kategori", "Status"],
                 ["Hitung Manual", "10 titik", "67,60", "Sedang", "Acuan"],
                 ["Program Python", "201 titik", "62,71", "Sedang", "Konsisten"],
             ],
-            [2.4 * cm, 1.5 * cm, 1.5 * cm, 1.5 * cm, col_w - 6.9 * cm],
+            [2.45 * cm, 1.45 * cm, 1.3 * cm, 1.5 * cm, col_w - 6.7 * cm],
+            center_cols={1, 2, 3, 4},
         )
     )
     story.append(Spacer(1, 0.1 * cm))
-    story.append(RLImage(str(IMG_DIR / "03_defuzzifikasi_centroid.png"), width=col_w, height=col_w * 0.49))
+    story.append(RLImage(str(IMG_DIR / "03_defuzzifikasi_centroid.png"), width=col_w, height=col_w * 0.48))
     story.append(Paragraph("Gambar 2. Grafik Clipping, Agregasi, dan Titik Centroid Studi Kasus 1 (Skor 62,71 — Sedang).", s_cap))
 
     story.append(Paragraph("B. Studi Kasus 2 (Intensitas Kuat &amp; Yakin — Risiko Tinggi)", s_h2))
@@ -401,16 +412,17 @@ def buat_pdf_ieee():
     story.append(Paragraph("Tabel 4. Perbandingan Hasil Studi Kasus 2 (FRP 55 MW, Conf 85%)", s_tcap))
     story.append(
         make_tbl(
+            ["Metode Uji", "Sampel x", "Skor", "Kategori", "Status"],
             [
-                ["Metode Uji", "Sampel x", "Skor Risiko", "Kategori", "Status"],
                 ["Hitung Manual", "10 titik", "82,22", "Tinggi", "Acuan"],
                 ["Program Python", "201 titik", "80,02", "Tinggi", "Konsisten"],
             ],
-            [2.4 * cm, 1.5 * cm, 1.5 * cm, 1.5 * cm, col_w - 6.9 * cm],
+            [2.45 * cm, 1.45 * cm, 1.3 * cm, 1.5 * cm, col_w - 6.7 * cm],
+            center_cols={1, 2, 3, 4},
         )
     )
     story.append(Spacer(1, 0.1 * cm))
-    story.append(RLImage(str(IMG_DIR / "06_studi_kasus_2_centroid.png"), width=col_w, height=col_w * 0.49))
+    story.append(RLImage(str(IMG_DIR / "06_studi_kasus_2_centroid.png"), width=col_w, height=col_w * 0.48))
     story.append(Paragraph("Gambar 3. Grafik Clipping, Agregasi, dan Titik Centroid Studi Kasus 2 (Skor 80,02 — Tinggi).", s_cap))
 
     story.append(
@@ -442,14 +454,12 @@ def buat_pdf_ieee():
         )
     )
     story.append(Paragraph("Tabel 5. Top 5 Hotspot Paling Berbahaya (MODIS Indonesia)", s_tcap))
-    top5_wrapped = [
-        [r[0], Paragraph(r[1], s_cell), r[2], r[3], r[4], r[5]]
-        for r in TOP5_ROWS
-    ]
     story.append(
         make_tbl(
-            [["#", "Lokasi Terdekat", "FRP", "Conf", "Skor", "Kat."]] + top5_wrapped,
-            [0.5 * cm, col_w - 4.3 * cm, 0.95 * cm, 0.9 * cm, 0.95 * cm, 1.0 * cm],
+            ["#", "Lokasi Terdekat", "FRP", "Conf", "Skor", "Kat."],
+            TOP5_ROWS,
+            [0.5 * cm, col_w - 4.35 * cm, 0.95 * cm, 0.9 * cm, 0.95 * cm, 1.05 * cm],
+            center_cols={0, 2, 3, 4, 5},
         )
     )
     story.append(Spacer(1, 0.1 * cm))
@@ -465,7 +475,7 @@ def buat_pdf_ieee():
             s_body,
         )
     )
-    story.append(RLImage(str(IMG_DIR / "05_tampilan_web_streamlit.png"), width=col_w * 0.94, height=col_w * 0.80))
+    story.append(RLImage(str(IMG_DIR / "05_tampilan_web_streamlit.png"), width=col_w * 0.93, height=col_w * 0.78))
     story.append(Paragraph("Gambar 5. Tampilan Dashboard Web Pemantauan Dark Mode Command Center (Streamlit + Folium).", s_cap))
 
     # --- IV. KESIMPULAN ---
@@ -493,22 +503,24 @@ def buat_pdf_ieee():
             f"• <b>Web App Python Live:</b> {STREAMLIT_URL}<br/>"
             f"• <b>Interactive Web App (React.js — GENI):</b> {GENI_URL} (GitHub: {GENI_REPO_URL})<br/>"
             f"• <b>Google Drive (Laporan, Slide, Video):</b> {DRIVE_URL}<br/>"
+            f"• <b>Video Presentasi Final:</b> {VIDEO_URL}<br/>"
             f"• <b>Google Colab Notebook:</b> {COLAB_URL}",
             s_small,
         )
     )
 
     # --- TIM PENYUSUN & KONTRIBUSI ---
-    story.append(Paragraph("TIM PENYUSUN &amp; KONTRIBUSI ANGGOTA", s_h1))
-    contrib_rows = [["Anggota & NIM", "Tugas dan Kontribusi"]]
+    contrib_rows = []
     for nim, nama, tugas in KONTRIBUSI:
-        contrib_rows.append(
+        contrib_rows.append([Paragraph(f"<b>{nama}</b><br/><i>{nim}</i>", s_cell), Paragraph(tugas, s_cell)])
+    story.append(
+        KeepTogether(
             [
-                Paragraph(f"<b>{nama}</b><br/><i>{nim}</i>", s_ai),
-                Paragraph(tugas, s_ai),
+                Paragraph("TIM PENYUSUN &amp; KONTRIBUSI ANGGOTA", s_h1),
+                make_tbl(["Anggota & NIM", "Tugas dan Kontribusi"], contrib_rows, [2.6 * cm, col_w - 2.6 * cm]),
             ]
         )
-    story.append(make_tbl(contrib_rows, [2.7 * cm, col_w - 2.7 * cm]))
+    )
 
     # --- V. REFERENSI, TOOLS, & DEKLARASI AI ---
     story.append(Paragraph("V. REFERENSI, TOOLS, &amp; DEKLARASI AI", s_h1))
@@ -523,13 +535,12 @@ def buat_pdf_ieee():
     for r_txt in refs:
         story.append(Paragraph(r_txt, s_small))
 
-    # Kotak Deklarasi AI sesuai template resmi dosen
     ai_box = Table([[Paragraph(f"<b>Deklarasi Penggunaan AI:</b><br/>{DEKLARASI_AI}", s_ai)]], colWidths=[col_w])
     ai_box.setStyle(
         TableStyle(
             [
-                ("BACKGROUND", (0, 0), (-1, -1), colors.HexColor("#F8FAFC")),
-                ("BOX", (0, 0), (-1, -1), 0.7, colors.HexColor("#475569")),
+                ("BACKGROUND", (0, 0), (-1, -1), colors.white),
+                ("BOX", (0, 0), (-1, -1), 0.7, BLACK),
                 ("LEFTPADDING", (0, 0), (-1, -1), 6),
                 ("RIGHTPADDING", (0, 0), (-1, -1), 6),
                 ("TOPPADDING", (0, 0), (-1, -1), 5),
@@ -541,147 +552,224 @@ def buat_pdf_ieee():
     story.append(KeepTogether([ai_box]))
 
     doc.build(story)
-    print("PDF IEEE 2-kolom dibuat:", out_pdf)
+    print("PDF IEEE hitam-putih dibuat:", out_pdf)
 
 
 # =============================================================================
-# 2. BUAT DOCX FORMAT IEEE 2-KOLOM (PYTHON-DOCX)
+# 2. BUAT DOCX FORMAT IEEE 2-KOLOM (FIXED COLUMN WIDTH TABLES — ANTI TERPOTONG!)
 # =============================================================================
 def set_two_columns(section, cols=2):
     sectPr = section._sectPr
     cols_el = sectPr.xpath("./w:cols")
-    if cols_el:
-        el = cols_el[0]
-    else:
-        el = OxmlElement("w:cols")
+    el = cols_el[0] if cols_el else OxmlElement("w:cols")
+    if not cols_el:
         sectPr.append(el)
     el.set(qn("w:num"), str(cols))
-    el.set(qn("w:space"), "360")
+    el.set(qn("w:space"), "320")
+
+
+def set_cell_width_and_shading(cell, width_inches, fill_hex=None):
+    tcPr = cell._tc.get_or_add_tcPr()
+    tcW = OxmlElement("w:tcW")
+    tcW.set(qn("w:w"), str(int(width_inches * 1440)))
+    tcW.set(qn("w:type"), "dxa")
+    tcPr.append(tcW)
+    tcMar = parse_xml(
+        f'<w:tcMar {nsdecls("w")}>'
+        '<w:top w:w="40" w:type="dxa"/><w:bottom w:w="40" w:type="dxa"/>'
+        '<w:left w:w="55" w:type="dxa"/><w:right w:w="55" w:type="dxa"/>'
+        '</w:tcMar>'
+    )
+    tcPr.append(tcMar)
+    if fill_hex:
+        shd = parse_xml(f'<w:shd {nsdecls("w")} w:fill="{fill_hex}"/>')
+        tcPr.append(shd)
 
 
 def buat_docx_ieee():
     doc = Document()
     s0 = doc.sections[0]
-    s0.top_margin = Inches(0.7)
-    s0.bottom_margin = Inches(0.7)
-    s0.left_margin = Inches(0.65)
-    s0.right_margin = Inches(0.65)
+    s0.page_width = Inches(8.27)   # A4
+    s0.page_height = Inches(11.69)
+    s0.top_margin = Inches(0.65)
+    s0.bottom_margin = Inches(0.65)
+    s0.left_margin = Inches(0.60)
+    s0.right_margin = Inches(0.60)
+    # Lebar 1 kolom di A4: (8.27 - 1.20 - 0.22) / 2 = 3.42 inci -> pakai tabel max 3.30 inci!
+    COL_IN = 3.30
+    BLACK_RGB = RGBColor(0x00, 0x00, 0x00)
 
     style_n = doc.styles["Normal"]
     style_n.font.name = "Times New Roman"
-    style_n.font.size = Pt(9.5)
+    style_n.font.size = Pt(9.0)
+    style_n.font.color.rgb = BLACK_RGB
 
-    # Judul & Penulis (1 kolom)
+    def add_run_black(p, txt, size=9.0, bold=False, italic=False):
+        r = p.add_run(txt)
+        r.font.name = "Times New Roman"
+        r.font.size = Pt(size)
+        r.bold = bold
+        r.italic = italic
+        r.font.color.rgb = BLACK_RGB
+        return r
+
+    # Judul & Penulis (1 kolom penuh)
     pt = doc.add_paragraph()
     pt.alignment = WD_ALIGN_PARAGRAPH.CENTER
-    rt = pt.add_run(JUDUL)
-    rt.bold = True
-    rt.font.size = Pt(15)
+    add_run_black(pt, JUDUL, size=14.5, bold=True)
 
     pa = doc.add_paragraph()
     pa.alignment = WD_ALIGN_PARAGRAPH.CENTER
-    ra = pa.add_run(
-        "Mahardika Kusuma Adjie¹ (101032400154)  |  Taufik Dista Nurhadi² (101032400165)  |  Ripqi Aqil Nurjamil³ (101032400178)\n"
-        "¹²³Program Studi S1 Teknik Komputer, Fakultas Teknik Elektro, Universitas Telkom, Bandung, Indonesia"
+    add_run_black(
+        pa,
+        "Mahardika Kusuma Adjie¹ (101032400154)  |  Taufik Dista Nurhadi² (101032400165)  |  Ripqi Aqil Nurjamil³ (101032400178)\n",
+        size=9.5,
+        bold=True,
     )
-    ra.font.size = Pt(9.5)
+    add_run_black(
+        pa,
+        "¹²³Program Studi S1 Teknik Komputer, Fakultas Teknik Elektro, Universitas Telkom, Bandung, Indonesia",
+        size=8.8,
+        italic=True,
+    )
 
     p_abs = doc.add_paragraph()
-    r1 = p_abs.add_run("Abstrak—")
-    r1.bold = True
-    r1.font.size = Pt(9)
-    r2 = p_abs.add_run(ABSTRAK)
-    r2.font.size = Pt(9)
+    p_abs.alignment = WD_ALIGN_PARAGRAPH.JUSTIFY
+    add_run_black(p_abs, "Abstrak—", size=8.8, bold=True)
+    add_run_black(p_abs, ABSTRAK, size=8.8)
 
     p_kw = doc.add_paragraph()
-    rk1 = p_kw.add_run("Kata kunci—")
-    rk1.bold = True
-    rk1.font.size = Pt(9)
-    rk2 = p_kw.add_run(KATA_KUNCI)
-    rk2.italic = True
-    rk2.font.size = Pt(9)
+    add_run_black(p_kw, "Kata kunci—", size=8.8, bold=True)
+    add_run_black(p_kw, KATA_KUNCI, size=8.8, italic=True)
 
     # Mulai section 2-kolom
     s2 = doc.add_section(WD_SECTION.CONTINUOUS)
+    s2.page_width = Inches(8.27)
+    s2.page_height = Inches(11.69)
+    s2.top_margin = Inches(0.65)
+    s2.bottom_margin = Inches(0.65)
+    s2.left_margin = Inches(0.60)
+    s2.right_margin = Inches(0.60)
     set_two_columns(s2, 2)
 
     def h1(txt):
         p = doc.add_paragraph()
         p.alignment = WD_ALIGN_PARAGRAPH.CENTER
-        r = p.add_run(txt)
-        r.bold = True
-        r.font.size = Pt(10.5)
+        p.paragraph_format.space_before = Pt(6)
+        p.paragraph_format.space_after = Pt(3)
+        add_run_black(p, txt, size=10.0, bold=True)
 
     def h2(txt):
         p = doc.add_paragraph()
-        r = p.add_run(txt)
-        r.bold = True
-        r.italic = True
-        r.font.size = Pt(9.8)
-        r.font.color.rgb = RGBColor(0x1E, 0x3A, 0x8A)
+        p.paragraph_format.space_before = Pt(5)
+        p.paragraph_format.space_after = Pt(2)
+        add_run_black(p, txt, size=9.2, bold=True, italic=True)
 
-    def body(txt):
-        p = doc.add_paragraph(txt)
-        p.alignment = WD_ALIGN_PARAGRAPH.JUSTIFY
-        for r in p.runs:
-            r.font.size = Pt(9.2)
+    def body(txt, align=WD_ALIGN_PARAGRAPH.JUSTIFY, size=8.8, italic=False):
+        p = doc.add_paragraph()
+        p.alignment = align
+        p.paragraph_format.space_after = Pt(3.5)
+        add_run_black(p, txt, size=size, italic=italic)
 
-    def add_tbl(headers, rows):
+    def tcap(txt):
+        p = doc.add_paragraph()
+        p.alignment = WD_ALIGN_PARAGRAPH.CENTER
+        p.paragraph_format.space_before = Pt(4)
+        p.paragraph_format.space_after = Pt(2)
+        add_run_black(p, txt, size=8.0, bold=True)
+
+    def add_fixed_tbl(headers, rows, col_ratios):
         t = doc.add_table(rows=1 + len(rows), cols=len(headers))
-        t.style = "Light Grid Accent 1"
+        t.style = "Table Grid"
+        t.autofit = False
+
+        # Set table width fixed = COL_IN (3.30 inci) agar TIDAK PERNAH meluber keluar kolom!
+        tblPr = t._tbl.tblPr
+        tblW = OxmlElement("w:tblW")
+        tblW.set(qn("w:w"), str(int(COL_IN * 1440)))
+        tblW.set(qn("w:type"), "dxa")
+        tblPr.append(tblW)
+        tblLayout = OxmlElement("w:tblLayout")
+        tblLayout.set(qn("w:type"), "fixed")
+        tblPr.append(tblLayout)
+
+        widths = [COL_IN * r for r in col_ratios]
+
         for j, h in enumerate(headers):
-            t.rows[0].cells[j].text = h
-            for p in t.rows[0].cells[j].paragraphs:
-                for r in p.runs:
-                    r.bold = True
-                    r.font.size = Pt(8)
+            cell = t.rows[0].cells[j]
+            cell.text = ""
+            set_cell_width_and_shading(cell, widths[j], fill_hex="E5E7EB")
+            p = cell.paragraphs[0]
+            p.alignment = WD_ALIGN_PARAGRAPH.CENTER
+            p.paragraph_format.space_before = Pt(0)
+            p.paragraph_format.space_after = Pt(0)
+            add_run_black(p, h, size=7.3, bold=True)
+
         for i, row in enumerate(rows):
             for j, val in enumerate(row):
-                t.rows[i + 1].cells[j].text = str(val)
-                for p in t.rows[i + 1].cells[j].paragraphs:
-                    for r in p.runs:
-                        r.font.size = Pt(8)
-        doc.add_paragraph("")
+                cell = t.rows[i + 1].cells[j]
+                cell.text = ""
+                set_cell_width_and_shading(cell, widths[j], fill_hex=None)
+                p = cell.paragraphs[0]
+                p.paragraph_format.space_before = Pt(0)
+                p.paragraph_format.space_after = Pt(0)
+                add_run_black(p, str(val), size=7.2)
+
+        sp = doc.add_paragraph()
+        sp.paragraph_format.space_after = Pt(2)
 
     h1("I. DESKRIPSI MASALAH")
     body(
-        "Data titik panas (hotspot) dari NASA FIRMS hanya menyajikan koordinat lokasi dan atribut mentah seperti FRP "
-        "(Fire Radiative Power, MW) dan Confidence (%), sehingga seluruh titik tampak setara dan sulit ditentukan prioritas "
-        "bahayanya. Karena batas tingkat risiko bersifat samar dan tidak tepat dipotong secara kaku (crisp), dibangun sistem "
-        "penilaian tingkat risiko berbasis Fuzzy Mamdani (Python) pada aplikasi web pemantauan interaktif."
+        "Kebakaran hutan dan lahan (karhutla) merupakan ancaman berulang di Indonesia. Data titik panas (hotspot) dari "
+        "NASA FIRMS hanya menyajikan koordinat lokasi dan atribut mentah seperti FRP (Fire Radiative Power, MW) dan "
+        "Confidence (%), sehingga seluruh titik tampak setara dan sulit ditentukan prioritas bahayanya. Karena batas tingkat "
+        "risiko bersifat samar dan tidak tepat dipotong secara kaku (crisp), dibangun sistem penilaian tingkat risiko berbasis "
+        "Fuzzy Mamdani (Python) pada aplikasi web pemantauan interaktif."
     )
 
     h1("II. SOLUSI BERBASIS FUZZY")
     h2("A. Fuzzifikasi")
     body(
         "Sistem menerima 2 input (FRP [0, ∞) MW dan Confidence [0, 100]%) serta menghasilkan 1 output (Tingkat Risiko [0, 100]) "
-        "dengan tiga nilai linguistik (Rendah, Sedang, Tinggi) menggunakan kurva Segitiga (1) dan Trapesium (2)."
+        "dengan tiga nilai linguistik (Rendah, Sedang, Tinggi) menggunakan kurva Segitiga (1) dan Trapesium (2):\n"
+        "μ_segitiga(x; a,b,c) = max(0, min((x−a)/(b−a), (c−x)/(c−b)))   (1)\n"
+        "μ_trapesium(x; a,b,c,d) = max(0, min((x−a)/(b−a), 1, (d−x)/(d−c)))   (2)"
     )
-    add_tbl(
-        ["Variabel", "Himpunan", "Kurva", "Parameter"],
+    tcap("Tabel 1. Parameter Fungsi Keanggotaan Input & Output")
+    add_fixed_tbl(
+        ["Variabel", "Himpunan", "Kurva", "Titik Parameter"],
         [
-            ["FRP (MW)", "Rendah / Sedang / Tinggi", "Trap / Segitiga / Trap", "(0,0,10,30) | (10,35,60) | (40,70,∞,∞)"],
-            ["Confidence (%)", "Rendah / Sedang / Tinggi", "Trap / Trap / Trap", "(0,0,30,50) | (30,50,65,80) | (65,85,100,100)"],
-            ["Risiko (0–100)", "Rendah / Sedang / Tinggi", "Trap / Segitiga / Trap", "(0,0,25,45) | (25,50,75) | (55,75,100,100)"],
+            ["FRP (MW)", "Rendah", "Trap. Kiri", "(0, 0, 10, 30)"],
+            ["FRP (MW)", "Sedang", "Segitiga", "(10, 35, 60)"],
+            ["FRP (MW)", "Tinggi", "Trap. Kanan", "(40, 70, ∞, ∞)"],
+            ["Confidence (%)", "Rendah", "Trap. Kiri", "(0, 0, 30, 50)"],
+            ["Confidence (%)", "Sedang", "Trapesium", "(30, 50, 65, 80)"],
+            ["Confidence (%)", "Tinggi", "Trap. Kanan", "(65, 85, 100, 100)"],
+            ["Risiko (0–100)", "Rendah", "Trap. Kiri", "(0, 0, 25, 45)"],
+            ["Risiko (0–100)", "Sedang", "Segitiga", "(25, 50, 75)"],
+            ["Risiko (0–100)", "Tinggi", "Trap. Kanan", "(55, 75, 100, 100)"],
         ],
+        [0.27, 0.19, 0.22, 0.32],
     )
-    doc.add_picture(str(IMG_DIR / "01_fungsi_keanggotaan.png"), width=Inches(3.25))
-    body("Gambar 1. Grafik Fungsi Keanggotaan Input (FRP, Confidence) dan Output (Tingkat Risiko).")
+    doc.add_picture(str(IMG_DIR / "01_fungsi_keanggotaan.png"), width=Inches(COL_IN))
+    body("Gambar 1. Grafik Fungsi Keanggotaan Input (FRP, Confidence) dan Output (Tingkat Risiko).", align=WD_ALIGN_PARAGRAPH.CENTER, size=7.8, italic=True)
 
     h2("B. Rule Inferensi")
     body("Disusun 3 × 3 = 9 aturan Fuzzy Mamdani menggunakan operator AND = min, Clipping, dan Agregasi OR = max.")
-    add_tbl(
-        ["FRP \\ Conf", "Rendah", "Sedang", "Tinggi"],
+    tcap("Tabel 2. Matriks Basis Aturan (Rule Base) Fuzzy Mamdani")
+    add_fixed_tbl(
+        ["FRP \\ Conf", "Conf Rendah", "Conf Sedang", "Conf Tinggi"],
         [
             ["FRP Rendah", "Rendah (R1)", "Rendah (R2)", "Sedang (R3)"],
             ["FRP Sedang", "Rendah (R4)", "Sedang (R5)", "Tinggi (R6)"],
             ["FRP Tinggi", "Sedang (R7)", "Tinggi (R8)", "Tinggi (R9)"],
         ],
+        [0.25, 0.25, 0.25, 0.25],
     )
 
     h2("C. Defuzzifikasi")
     body(
-        "Defuzzifikasi memakai metode Centroid (Center of Gravity) x' = Σ(x · μ(x)) / Σ μ(x) (3). Perhitungan manual "
+        "Defuzzifikasi memakai metode Centroid (Center of Gravity): x' = Σ(x · μ(x)) / Σ μ(x) (3). Perhitungan manual "
         "memakai 10 titik sampel (x = 10..100), sedangkan program Python memakai 201 titik sampel rapat (step 0,5). "
         "Kategori akhir: Rendah (< 40), Sedang (40–69,99), dan Tinggi (≥ 70)."
     )
@@ -693,14 +781,34 @@ def buat_docx_ieee():
         "R5=0,20; R6=0,60) menghasilkan agregasi Rendah=0,20, Sedang=0,25, Tinggi=0,60. Centroid manual (10 titik) = 67,60 "
         "vs Python (201 titik) = 62,71 — keduanya konsisten kategori Risiko Sedang."
     )
-    doc.add_picture(str(IMG_DIR / "03_defuzzifikasi_centroid.png"), width=Inches(3.2))
+    tcap("Tabel 3. Perbandingan Studi Kasus 1 (FRP 25 MW, Conf 77%)")
+    add_fixed_tbl(
+        ["Metode Uji", "Sampel", "Skor", "Kategori", "Status"],
+        [
+            ["Hitung Manual", "10 titik", "67,60", "Sedang", "Acuan"],
+            ["Program Python", "201 titik", "62,71", "Sedang", "Konsisten"],
+        ],
+        [0.29, 0.17, 0.15, 0.18, 0.21],
+    )
+    doc.add_picture(str(IMG_DIR / "03_defuzzifikasi_centroid.png"), width=Inches(COL_IN))
+    body("Gambar 2. Grafik Defuzzifikasi Centroid Studi Kasus 1 (Skor 62,71 — Sedang).", align=WD_ALIGN_PARAGRAPH.CENTER, size=7.8, italic=True)
 
     h2("B. Studi Kasus 2 (FRP = 55 MW, Confidence = 85%)")
     body(
         "Fuzzifikasi: FRP Sedang 0,20 & Tinggi 0,50; Conf Tinggi 1,00. Dua aturan aktif (R6=0,20; R9=0,50) menghasilkan "
         "agregasi Tinggi=0,50. Centroid manual (10 titik) = 82,22 vs Python (201 titik) = 80,02 — keduanya konsisten kategori Risiko Tinggi."
     )
-    doc.add_picture(str(IMG_DIR / "06_studi_kasus_2_centroid.png"), width=Inches(3.2))
+    tcap("Tabel 4. Perbandingan Studi Kasus 2 (FRP 55 MW, Conf 85%)")
+    add_fixed_tbl(
+        ["Metode Uji", "Sampel", "Skor", "Kategori", "Status"],
+        [
+            ["Hitung Manual", "10 titik", "82,22", "Tinggi", "Acuan"],
+            ["Program Python", "201 titik", "80,02", "Tinggi", "Konsisten"],
+        ],
+        [0.29, 0.17, 0.15, 0.18, 0.21],
+    )
+    doc.add_picture(str(IMG_DIR / "06_studi_kasus_2_centroid.png"), width=Inches(COL_IN))
+    body("Gambar 3. Grafik Defuzzifikasi Centroid Studi Kasus 2 (Skor 80,02 — Tinggi).", align=WD_ALIGN_PARAGRAPH.CENTER, size=7.8, italic=True)
 
     h2("C. Pengujian Dataset Resmi NASA FIRMS Indonesia & Aplikasi Web")
     body(
@@ -708,9 +816,16 @@ def buat_docx_ieee():
         f"dan 93 Rendah (60,8%), serta teruji pada 917 hotspot VIIRS NOAA-20. Aplikasi web utama Python (Streamlit + Folium) "
         f"dilengkapi Interactive Web App pendukung React.js (GENI)."
     )
-    add_tbl(["#", "Lokasi Terdekat", "FRP", "Conf", "Skor", "Kategori"], TOP5_ROWS)
-    doc.add_picture(str(IMG_DIR / "04_hasil_pengujian_modis.png"), width=Inches(3.25))
-    doc.add_picture(str(IMG_DIR / "05_tampilan_web_streamlit.png"), width=Inches(3.1))
+    tcap("Tabel 5. Top 5 Hotspot Paling Berbahaya (MODIS Indonesia)")
+    add_fixed_tbl(
+        ["#", "Lokasi Terdekat", "FRP", "Conf", "Skor", "Kat."],
+        TOP5_ROWS,
+        [0.07, 0.43, 0.13, 0.12, 0.12, 0.13],
+    )
+    doc.add_picture(str(IMG_DIR / "04_hasil_pengujian_modis.png"), width=Inches(COL_IN))
+    body("Gambar 4. Distribusi Risiko & Scatter Plot FRP vs Confidence (MODIS Indonesia).", align=WD_ALIGN_PARAGRAPH.CENTER, size=7.8, italic=True)
+    doc.add_picture(str(IMG_DIR / "05_tampilan_web_streamlit.png"), width=Inches(COL_IN * 0.95))
+    body("Gambar 5. Tampilan Web Pemantauan Dark Mode Command Center (Streamlit + Folium).", align=WD_ALIGN_PARAGRAPH.CENTER, size=7.8, italic=True)
 
     h1("IV. KESIMPULAN")
     body(
@@ -721,28 +836,42 @@ def buat_docx_ieee():
 
     h1("DESKRIPSI MATA KULIAH")
     body(
-        f"Kode/Nama MK: ACK3BAA3 / Kecerdasan Buatan (3 SKS) | Dosen: Dr. Budhi Irawan, S.Si., M.T. | Kelas: TK-48-07 (2026–2027)\n"
-        f"GitHub Utama: {REPO_URL}\nWeb App Python: {STREAMLIT_URL}\nInteractive Web App (React.js — GENI): {GENI_URL} (GitHub: {GENI_REPO_URL})\n"
-        f"Google Drive: {DRIVE_URL}\nGoogle Colab: {COLAB_URL}"
+        f"• Kode/Nama MK: ACK3BAA3 / Kecerdasan Buatan (3 SKS)\n"
+        f"• Dosen Pengampu: Dr. Budhi Irawan, S.Si., M.T.\n"
+        f"• Kelas / Prodi: TK-48-07 / S1 Teknik Komputer, FTE Telkom University (2026–2027)\n"
+        f"• GitHub Utama: {REPO_URL}\n"
+        f"• Web App Python: {STREAMLIT_URL}\n"
+        f"• Interactive Web App (React.js — GENI): {GENI_URL} (GitHub: {GENI_REPO_URL})\n"
+        f"• Google Drive: {DRIVE_URL}\n"
+        f"• Video Presentasi Final: {VIDEO_URL}\n"
+        f"• Google Colab: {COLAB_URL}",
+        align=WD_ALIGN_PARAGRAPH.LEFT,
+        size=7.9,
     )
 
     h1("TIM PENYUSUN & KONTRIBUSI ANGGOTA")
-    add_tbl(["NIM", "Nama", "Tugas dan Kontribusi"], KONTRIBUSI)
+    add_fixed_tbl(
+        ["Anggota & NIM", "Tugas dan Kontribusi"],
+        [[f"{nama}\n({nim})", tugas] for nim, nama, tugas in KONTRIBUSI],
+        [0.32, 0.68],
+    )
 
     h1("V. REFERENSI, TOOLS, & DEKLARASI AI")
     body(
         "[1] NASA LANCE FIRMS (https://firms.modaps.eosdis.nasa.gov/)\n"
         "[2] SiPongi+ Kementerian Kehutanan RI (https://sipongi.gakkum.kehutanan.go.id/)\n"
-        "[3] Dubois & Prade (1980), Fuzzy Sets and Systems.\n"
+        "[3] D. Dubois & H. Prade (1980), Fuzzy Sets and Systems.\n"
         "[4] Suyanto (2008), Soft Computing: Membangun Mesin Ber-IQ Tinggi.\n"
         "[5] B. Irawan (2025/2026), Materi Kuliah Sistem Fuzzy, Universitas Telkom.\n"
         "[6] Tools: Python 3.12, NumPy, Pandas, Matplotlib, Plotly, Streamlit, Folium, Google Colab, GitHub, React.js/Vercel.\n\n"
-        f"Deklarasi Penggunaan AI: {DEKLARASI_AI}"
+        f"Deklarasi Penggunaan AI: {DEKLARASI_AI}",
+        align=WD_ALIGN_PARAGRAPH.LEFT,
+        size=7.9,
     )
 
     out_docx = DOCS_DIR / "Laporan_Tubes_AI_Kelompok_9_Fuzzy_Mamdani.docx"
     doc.save(out_docx)
-    print("DOCX IEEE 2-kolom dibuat:", out_docx)
+    print("DOCX IEEE hitam-putih fixed-table dibuat:", out_docx)
 
 
 if __name__ == "__main__":
